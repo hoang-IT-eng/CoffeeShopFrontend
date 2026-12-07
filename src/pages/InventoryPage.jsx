@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsEmpty, OpsError, OpsLoading } from '../components/OpsStates';
 
 function healthOf(item) {
   const days = (new Date(item.expirationDate).getTime() - Date.now()) / 86_400_000;
@@ -15,6 +16,7 @@ export default function InventoryPage() {
   const { t, tf, trData, when } = useLang();
 
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('add');
@@ -39,6 +41,8 @@ export default function InventoryPage() {
       setTargetId((prev) => prev || String(list?.[0]?.id || ''));
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -136,57 +140,37 @@ export default function InventoryPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
-      <section className="ops-pulse-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.inventory.totalSkus')}</span>
-            <OpsIcon name="inventory" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val">{items.length}</div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.inventory.lowParCount')}</span>
-            <OpsIcon name="alert" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val" style={{ color: 'var(--an-danger)' }}>
+      <section className="ops-ledger-strip">
+        <div className="ops-ledger-cell ops-ledger-cell--lead">
+          <span className="ops-ledger-cell__label">{t('ops.inventory.totalSkus')}</span>
+          <strong className="ops-ledger-cell__val">{items.length}</strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.inventory.lowParCount')}</span>
+          <strong className="ops-ledger-cell__val" style={{ color: 'var(--an-danger-ink)' }}>
             {counts.low}
-          </div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.inventory.expiringCount')}</span>
-            <OpsIcon name="clock" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val" style={{ color: 'var(--an-warn)' }}>
+          </strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.inventory.expiringCount')}</span>
+          <strong className="ops-ledger-cell__val" style={{ color: 'var(--an-warn-ink)' }}>
             {counts.exp}
-          </div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.inventory.safeCount')}</span>
-            <OpsIcon name="check" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val" style={{ color: 'var(--an-ok)' }}>
+          </strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.inventory.safeCount')}</span>
+          <strong className="ops-ledger-cell__val" style={{ color: 'var(--an-ok)' }}>
             {counts.safe}
-          </div>
-        </article>
+          </strong>
+        </div>
       </section>
 
       <div className="ops-floor-layout">
-        <div className="ops-panel">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
-              marginBottom: 14
-            }}
-          >
-            <div className="ops-cat-tabs" style={{ paddingBottom: 0 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="ops-toolbar">
+            <div className="ops-tabs" role="tablist">
               {[
                 { key: 'ALL', label: t('ops.inventory.filterAll') },
                 { key: 'LOW', label: t('ops.inventory.filterLow') },
@@ -196,7 +180,7 @@ export default function InventoryPage() {
                 <button
                   key={f.key}
                   type="button"
-                  className={`ops-cat-tab ${filter === f.key ? 'is-on' : ''}`}
+                  className={`ops-tab ${filter === f.key ? 'is-on' : ''}`}
                   onClick={() => setFilter(f.key)}
                 >
                   {f.label}
@@ -204,110 +188,137 @@ export default function InventoryPage() {
               ))}
             </div>
 
-            <input
-              className="ops-input"
-              style={{ width: 220 }}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('ops.inventory.searchPlaceholder')}
-            />
+            <div className="ops-search-box">
+              <span className="ops-search-box__icon">
+                <OpsIcon name="search" size={14} />
+              </span>
+              <input
+                className="ops-input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('ops.inventory.searchPlaceholder')}
+              />
+            </div>
           </div>
 
-          <div className="ops-table-wrap">
-            <table className="ops-table">
-              <thead>
-                <tr>
-                  <th>{t('ops.inventory.colItem')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('ops.inventory.colStock')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('ops.inventory.colPar')}</th>
-                  <th>{t('ops.inventory.colExpiry')}</th>
-                  <th>{t('ops.inventory.colState')}</th>
-                  <th style={{ textAlign: 'right' }}>{t('ops.inventory.colAction')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((item) => {
-                  const h = healthOf(item);
-                  return (
-                    <tr key={item.id}>
-                      <td>
-                        <strong>{trData(item.name)}</strong>
-                      </td>
-                      <td className="ops-mono" style={{ textAlign: 'right', fontWeight: 700 }}>
-                        {item.quantity} {trData(item.unit)}
-                      </td>
-                      <td className="ops-mono" style={{ textAlign: 'right', color: 'var(--an-muted)' }}>
-                        {item.minimumThreshold} {trData(item.unit)}
-                      </td>
-                      <td className="ops-mono">{when(item.expirationDate).split(',')[0]}</td>
-                      <td>
-                        <span
-                          className={`ops-badge ${
-                            h === 'safe'
-                              ? 'ops-badge--ok'
-                              : h === 'near'
-                                ? 'ops-badge--warn'
-                                : 'ops-badge--danger'
-                          }`}
-                        >
-                          {h === 'safe'
-                            ? t('ops.inventory.filterSafe')
-                            : h === 'near'
-                              ? t('ops.dashboard.parNear')
-                              : h === 'expired'
-                                ? t('ops.dashboard.parExpired')
-                                : t('ops.dashboard.parLow')}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="ops-btn ops-btn--sm"
-                            onClick={() => {
-                              setTargetId(String(item.id));
-                              setTab('add');
-                            }}
-                          >
-                            <OpsIcon name="plus" size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            className="ops-btn ops-btn--danger ops-btn--sm"
-                            onClick={() => handleDelete(item)}
-                          >
-                            <OpsIcon name="trash" size={13} />
-                          </button>
-                        </div>
-                      </td>
+          {loading && items.length === 0 ? (
+            <OpsLoading label={t('ops.common.loading')} />
+          ) : filtered.length === 0 ? (
+            <OpsEmpty
+              icon="inventory"
+              title={t('ops.common.emptyTitle')}
+              body={t('ops.inventory.searchPlaceholder')}
+            />
+          ) : (
+            <div className="ops-panel" style={{ padding: 0, overflow: 'hidden' }}>
+              <div className="ops-table-wrap">
+                <table className="ops-table">
+                  <thead>
+                    <tr>
+                      <th>{t('ops.inventory.colItem')}</th>
+                      <th style={{ textAlign: 'right' }}>{t('ops.inventory.colStock')}</th>
+                      <th style={{ textAlign: 'right' }}>{t('ops.inventory.colPar')}</th>
+                      <th>{t('ops.inventory.colExpiry')}</th>
+                      <th>{t('ops.inventory.colState')}</th>
+                      <th style={{ textAlign: 'right' }}>{t('ops.inventory.colAction')}</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {filtered.map((item) => {
+                      const h = healthOf(item);
+                      return (
+                        <tr key={item.id}>
+                          <td>
+                            <strong>{trData(item.name)}</strong>
+                          </td>
+                          <td className="ops-mono" style={{ textAlign: 'right', fontWeight: 700 }}>
+                            {item.quantity} {trData(item.unit)}
+                          </td>
+                          <td className="ops-mono" style={{ textAlign: 'right', color: 'var(--an-muted)' }}>
+                            {item.minimumThreshold} {trData(item.unit)}
+                          </td>
+                          <td className="ops-mono">{when(item.expirationDate).split(',')[0]}</td>
+                          <td>
+                            <span
+                              className={`ops-status ${
+                                h === 'safe'
+                                  ? 'is-ok'
+                                  : h === 'near'
+                                    ? 'is-warn'
+                                    : 'is-danger'
+                              }`}
+                            >
+                              <span className="ops-status__dot" />
+                              <span>
+                                {h === 'safe'
+                                  ? t('ops.inventory.filterSafe')
+                                  : h === 'near'
+                                    ? t('ops.dashboard.parNear')
+                                    : h === 'expired'
+                                      ? t('ops.dashboard.parExpired')
+                                      : t('ops.dashboard.parLow')}
+                              </span>
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                className="ops-btn ops-btn--sm"
+                                onClick={() => {
+                                  setTargetId(String(item.id));
+                                  setTab('add');
+                                }}
+                                aria-label={t('ops.inventory.tabReceive')}
+                              >
+                                <OpsIcon name="plus" size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                className="ops-btn ops-btn--danger ops-btn--sm"
+                                onClick={() => handleDelete(item)}
+                                aria-label={t('ops.menu.deleteBtn')}
+                              >
+                                <OpsIcon name="trash" size={13} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Stock Operations Drawer */}
         <aside className="ops-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="ops-seg">
+          <div className="ops-tabs" role="tablist">
             <button
               type="button"
-              className={tab === 'add' ? 'is-on' : ''}
+              role="tab"
+              aria-selected={tab === 'add'}
+              className={`ops-tab ${tab === 'add' ? 'is-on' : ''}`}
               onClick={() => setTab('add')}
             >
               {t('ops.inventory.tabReceive')}
             </button>
             <button
               type="button"
-              className={tab === 'deduct' ? 'is-on' : ''}
+              role="tab"
+              aria-selected={tab === 'deduct'}
+              className={`ops-tab ${tab === 'deduct' ? 'is-on' : ''}`}
               onClick={() => setTab('deduct')}
             >
               {t('ops.inventory.tabDeduct')}
             </button>
             <button
               type="button"
-              className={tab === 'create' ? 'is-on' : ''}
+              role="tab"
+              aria-selected={tab === 'create'}
+              className={`ops-tab ${tab === 'create' ? 'is-on' : ''}`}
               onClick={() => setTab('create')}
             >
               {t('ops.inventory.tabCreate')}
@@ -359,7 +370,7 @@ export default function InventoryPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className={`ops-btn ${tab === 'deduct' ? 'ops-btn--danger' : 'ops-btn--espresso'}`}
+                className={`ops-btn ${tab === 'deduct' ? 'ops-btn--danger' : 'ops-btn--primary'}`}
               >
                 <OpsIcon name={tab === 'deduct' ? 'minus' : 'plus'} size={15} />
                 <span>
@@ -380,7 +391,7 @@ export default function InventoryPage() {
                   required
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="ops-form-row-2">
                 <div className="ops-field">
                   <label>{t('ops.inventory.colStock')}</label>
                   <input

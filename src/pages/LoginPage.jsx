@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 const PRESETS = [
   { key: 'admin', labelKey: 'ops.login.presetAdmin', email: 'newadmin@coffee.com', pass: 'NewAdmin@123' },
@@ -35,26 +36,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      className="ops-shell"
-      style={{
-        minHeight: '100vh',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '24px 16px'
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 920,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 14
-        }}
-      >
+    <div className="ops-login-wrap">
+      <div className="ops-login-topbar">
         <Link to="/" className="ops-btn ops-btn--sm">
           <OpsIcon name="arrowLeft" size={15} />
           <span>{t('ops.shell.navStorefront')}</span>
@@ -78,178 +61,35 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 920,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-          borderRadius: 14,
-          overflow: 'hidden',
-          border: '1px solid var(--an-line)',
-          background: 'var(--an-panel)',
-          boxShadow: '0 22px 48px rgba(43, 29, 20, 0.14)'
-        }}
-      >
-        {/* Editorial Roastery Column */}
-        <div
-          style={{
-            background: '#2b1d14',
-            color: '#f5ecdf',
-            padding: '34px 30px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 28
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-              <span className="ops-brand-mark">
-                <OpsIcon name="roastery" size={20} />
-              </span>
-              <div>
-                <strong
-                  style={{
-                    fontFamily: 'var(--an-font-display)',
-                    fontSize: 27,
-                    fontWeight: 600,
-                    display: 'block',
-                    lineHeight: 1
-                  }}
-                >
-                  An Roastery
-                </strong>
-                <span style={{ fontSize: 11.5, color: '#b7a695' }}>{t('ops.login.badge')}</span>
-              </div>
-            </div>
+      <section className="ops-login-sheet" aria-labelledby="login-sheet-title">
+        <header className="ops-login-masthead">
+          <span className="ops-login-brand">
+            <OpsIcon name="roastery" size={19} />
+            <span>An Roastery</span>
+          </span>
+          <span className="ops-login-branch">HCM-01</span>
+        </header>
 
-            <h2
-              style={{
-                fontFamily: 'var(--an-font-display)',
-                fontSize: 'clamp(28px, 3vw, 35px)',
-                fontWeight: 600,
-                lineHeight: 1.12,
-                margin: '26px 0 10px',
-                color: '#f5ecdf'
-              }}
-            >
-              {t('ops.login.headline')}
-            </h2>
-            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: '#ccbba8' }}>
-              {t('ops.login.sub')}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#b5835a' }}>
-              <OpsIcon name="shield" size={16} />
-              <span>{t('ops.login.branch')}</span>
-            </div>
-
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 10,
-                background: 'rgba(245, 236, 223, 0.06)',
-                border: '1px solid rgba(181, 131, 90, 0.28)'
-              }}
-            >
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: '#e4cfb7', marginBottom: 8 }}>
-                {t('ops.login.demoLabel')}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {PRESETS.map((preset) => (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    onClick={() => {
-                      setEmail(preset.email);
-                      setPassword(preset.pass);
-                    }}
-                    style={{
-                      border:
-                        email === preset.email
-                          ? '1px solid #b5835a'
-                          : '1px solid rgba(245,236,223,0.18)',
-                      background:
-                        email === preset.email ? 'rgba(181, 131, 90, 0.28)' : 'transparent',
-                      color: '#f5ecdf',
-                      borderRadius: 7,
-                      padding: '5px 9px',
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      fontFamily: 'inherit',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t(preset.labelKey)}
-                  </button>
-                ))}
-              </div>
-              <div className="ops-mono" style={{ marginTop: 8, fontSize: 11.5, color: '#ccbba8' }}>
-                {email} · {password}
-              </div>
-            </div>
-          </div>
+        <div>
+          <h1 id="login-sheet-title" className="ops-login-title">
+            {t('ops.login.title')}
+          </h1>
+          <p className="ops-login-sub">{t('ops.login.subtitle')}</p>
         </div>
 
-        {/* Form Column */}
-        <form
-          onSubmit={onSubmit}
-          style={{
-            padding: '34px 32px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 16
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                margin: 0,
-                fontFamily: 'var(--an-font-display)',
-                fontSize: 32,
-                fontWeight: 600,
-                lineHeight: 1.08
-              }}
-            >
-              {t('ops.login.title')}
-            </h1>
-            <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--an-muted)' }}>
-              {t('ops.login.subtitle')}
-            </p>
-          </div>
+        <OpsError message={error} />
 
-          {error && (
-            <div className="ops-alert" role="alert">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <OpsIcon name="alert" size={17} />
-                {error}
-              </span>
-            </div>
-          )}
-
+        <form onSubmit={onSubmit} className="ops-login-form">
           <div className="ops-field">
             <label htmlFor="staff-email">{t('ops.login.emailLabel')}</label>
             <div style={{ position: 'relative' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  left: 11,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--an-muted)',
-                  display: 'grid'
-                }}
-              >
-                <OpsIcon name="mail" size={16} />
+              <span className="ops-search-box__icon">
+                <OpsIcon name="mail" size={15} />
               </span>
               <input
                 id="staff-email"
                 className="ops-input"
-                style={{ paddingLeft: 36 }}
+                style={{ paddingLeft: 35 }}
                 type="email"
                 placeholder={t('ops.login.emailPlaceholder')}
                 value={email}
@@ -262,22 +102,13 @@ export default function LoginPage() {
           <div className="ops-field">
             <label htmlFor="staff-password">{t('ops.login.passwordLabel')}</label>
             <div style={{ position: 'relative' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  left: 11,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--an-muted)',
-                  display: 'grid'
-                }}
-              >
-                <OpsIcon name="lock" size={16} />
+              <span className="ops-search-box__icon">
+                <OpsIcon name="lock" size={15} />
               </span>
               <input
                 id="staff-password"
                 className="ops-input"
-                style={{ paddingLeft: 36 }}
+                style={{ paddingLeft: 35 }}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -286,17 +117,8 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              flexWrap: 'wrap',
-              fontSize: 12.5
-            }}
-          >
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}>
+          <div className="ops-login-row">
+            <label className="ops-login-check">
               <input
                 type="checkbox"
                 checked={rememberMe}
@@ -305,38 +127,39 @@ export default function LoginPage() {
               />
               <span>{t('ops.login.remember')}</span>
             </label>
-
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('newadmin@coffee.com');
-                setPassword('NewAdmin@123');
-              }}
-              style={{
-                border: 0,
-                background: 'transparent',
-                color: 'var(--an-caramel)',
-                fontWeight: 600,
-                fontSize: 12.5,
-                cursor: 'pointer',
-                fontFamily: 'inherit'
-              }}
-            >
-              {t('ops.login.quickFill')}
-            </button>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="ops-btn ops-btn--espresso"
-            style={{ height: 44, fontSize: 14, marginTop: 4 }}
+            className="ops-btn ops-btn--primary ops-login-submit"
           >
-            <OpsIcon name="arrowRight" size={17} />
+            <OpsIcon name="arrowRight" size={16} />
             <span>{loading ? t('ops.login.submitting') : t('ops.login.submit')}</span>
           </button>
         </form>
-      </div>
+
+        <div className="ops-login-demo">
+          <span className="ops-login-demo__head">{t('ops.login.demoLabel')}</span>
+          <ul className="ops-login-demo__list">
+            {PRESETS.map((preset) => (
+              <li key={preset.key} className="ops-login-demo__item">
+                <button
+                  type="button"
+                  className={`ops-login-demo__btn ${email === preset.email ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setEmail(preset.email);
+                    setPassword(preset.pass);
+                  }}
+                >
+                  <strong>{t(preset.labelKey)}</strong>
+                  <code>{preset.email} · {preset.pass}</code>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }

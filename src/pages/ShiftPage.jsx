@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 export default function ShiftPage() {
   const { t, tf, trData, money, when } = useLang();
@@ -155,20 +156,20 @@ export default function ShiftPage() {
 
         <div className="ops-actions">
           {shiftState.open && shift ? (
-            <span className="ops-badge ops-badge--ok" style={{ padding: '6px 12px', fontSize: 12.5 }}>
-              <OpsIcon name="shift" size={15} />
+            <span className="ops-status is-ok">
+              <span className="ops-status__dot" />
               <span>{tf('ops.shift.statusOpenBadge', { id: shift.id })}</span>
             </span>
           ) : (
-            <span className="ops-badge ops-badge--danger" style={{ padding: '6px 12px', fontSize: 12.5 }}>
-              <OpsIcon name="lock" size={15} />
+            <span className="ops-status is-danger">
+              <span className="ops-status__dot" />
               <span>{t('ops.shift.statusClosedBadge')}</span>
             </span>
           )}
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       {!shiftState.open ? (
         <section className="ops-panel" style={{ maxWidth: 680 }}>
@@ -222,7 +223,7 @@ export default function ShiftPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="ops-btn ops-btn--espresso"
+                className="ops-btn ops-btn--primary"
                 style={{ height: 42 }}
               >
                 <OpsIcon name="shift" size={16} />
@@ -233,67 +234,73 @@ export default function ShiftPage() {
         </section>
       ) : (
         <>
-          {/* Live Drawer & Tender Breakdown Strip */}
-          <section className="ops-pulse-strip">
-            <article className="ops-pulse-lead">
-              <div className="ops-pulse-lead__label">
-                <span>{t('ops.shift.expectedDrawerCash')}</span>
-                <OpsIcon name="cash" size={17} />
-              </div>
-              <div className="ops-pulse-lead__val" data-testid="expected-drawer-cash">
-                {money(expectedCash)}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--an-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                <span>
-                  {t('ops.shift.openedBy')}: <strong>{shift.openedBy}</strong>
-                </span>
-                <span className="ops-mono">{when(shift.openedAt)}</span>
-              </div>
-            </article>
+          {/* Double-Entry Cash Drawer & Tender Accounting Ledger */}
+          <section className="ops-shift-ledger">
+            <div className="ops-shift-ledger__col">
+              <strong style={{ display: 'block', fontSize: 13.5, marginBottom: 8 }}>
+                {t('ops.shift.expectedDrawerCash')}
+              </strong>
+              <ul className="ops-shift-ledger__rows">
+                <li>
+                  <span>{t('ops.shift.openingFloatLabel')}</span>
+                  <span className="ops-mono">{money(shift.openingFloat)}</span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.cashSales')}</span>
+                  <span className="ops-mono" style={{ color: 'var(--an-ok)' }}>
+                    +{money(shift.cashTotal)}
+                  </span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.pettyIn')}</span>
+                  <span className="ops-mono" style={{ color: 'var(--an-ok)' }}>
+                    +{money(shift.paidIn || 0)}
+                  </span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.pettyOut')}</span>
+                  <span className="ops-mono" style={{ color: 'var(--an-danger-ink)' }}>
+                    -{money(shift.paidOut || 0)}
+                  </span>
+                </li>
+                <li className="is-total">
+                  <span>{t('ops.shift.expectedDrawerCash')}</span>
+                  <strong className="ops-mono" data-testid="expected-drawer-cash">
+                    {money(expectedCash)}
+                  </strong>
+                </li>
+              </ul>
+            </div>
 
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.shift.cashSales')}</span>
-                <OpsIcon name="cash" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{money(shift.cashTotal)}</div>
-              <div className="ops-pulse-metric__sub">
-                <span>Float: {money(shift.openingFloat)}</span>
-              </div>
-            </article>
-
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.shift.cardSales')}</span>
-                <OpsIcon name="card" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{money(shift.cardTotal)}</div>
-              <div className="ops-pulse-metric__sub">
-                <span>POS Napas / Visa</span>
-              </div>
-            </article>
-
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.shift.qrSales')}</span>
-                <OpsIcon name="qr" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{money(shift.mobileSimTotal)}</div>
-              <div className="ops-pulse-metric__sub">
-                <span>VietQR</span>
-              </div>
-            </article>
-
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.shift.paidOrders')}</span>
-                <OpsIcon name="receipt" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{shift.paidOrderCount}</div>
-              <div className="ops-pulse-metric__sub">
-                <span className="ops-mono">{money(shift.grandTotal)}</span>
-              </div>
-            </article>
+            <div className="ops-shift-ledger__col">
+              <strong style={{ display: 'block', fontSize: 13.5, marginBottom: 8 }}>
+                {t('ops.shift.openedBy')} · #{shift.id}
+              </strong>
+              <ul className="ops-shift-ledger__rows">
+                <li>
+                  <span>{t('ops.shift.cardSales')}</span>
+                  <span className="ops-mono">{money(shift.cardTotal)}</span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.qrSales')}</span>
+                  <span className="ops-mono">{money(shift.mobileSimTotal)}</span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.paidOrders')}</span>
+                  <span className="ops-mono">
+                    {shift.paidOrderCount} · {money(shift.grandTotal)}
+                  </span>
+                </li>
+                <li>
+                  <span>{t('ops.shift.openedBy')}</span>
+                  <strong>{shift.openedBy}</strong>
+                </li>
+                <li>
+                  <span>{t('ops.shift.openedAt')}</span>
+                  <span className="ops-mono">{when(shift.openedAt)}</span>
+                </li>
+              </ul>
+            </div>
           </section>
 
           {/* Petty Cash Events + Blind Count Reconciliation */}
@@ -327,7 +334,7 @@ export default function ShiftPage() {
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '160px 1fr', gap: 10 }}>
+                <div className="ops-petty-inputs">
                   <div className="ops-field">
                     <label htmlFor="petty-amount">{t('ops.shift.pettyAmount')}</label>
                     <input
@@ -379,16 +386,17 @@ export default function ShiftPage() {
                           alignItems: 'center',
                           padding: '8px 10px',
                           borderRadius: 8,
+                          border: '1px solid var(--an-line)',
                           background: 'var(--an-soft)',
-                          fontSize: 12.5
+                          fontSize: 12.5,
+                          gap: 8
                         }}
                       >
-                        <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span
-                            className={`ops-badge ${
-                              ev.type === 'in' ? 'ops-badge--ok' : 'ops-badge--danger'
+                            className={`ops-tag ${
+                              ev.type === 'in' ? 'ops-tag--ok' : 'ops-tag--danger'
                             }`}
-                            style={{ marginRight: 8 }}
                           >
                             {ev.type === 'in' ? t('ops.shift.pettyIn') : t('ops.shift.pettyOut')}
                           </span>
@@ -396,7 +404,10 @@ export default function ShiftPage() {
                         </div>
                         <strong
                           className="ops-mono"
-                          style={{ color: ev.type === 'in' ? 'var(--an-ok)' : 'var(--an-danger)' }}
+                          style={{
+                            color: ev.type === 'in' ? 'var(--an-ok)' : 'var(--an-danger-ink)',
+                            whiteSpace: 'nowrap'
+                          }}
                         >
                           {ev.type === 'in' ? '+' : '-'}
                           {money(ev.amount)}
@@ -460,8 +471,8 @@ export default function ShiftPage() {
                           variance === 0
                             ? 'var(--an-ok)'
                             : variance > 0
-                              ? 'var(--an-caramel)'
-                              : 'var(--an-danger)'
+                              ? 'var(--an-accent-ink)'
+                              : 'var(--an-danger-ink)'
                       }}
                     >
                       {variance > 0 ? `+${money(variance)}` : money(variance)}
@@ -469,12 +480,12 @@ export default function ShiftPage() {
                   </div>
 
                   <span
-                    className={`ops-badge ${
+                    className={`ops-tag ${
                       variance === 0
-                        ? 'ops-badge--ok'
+                        ? 'ops-tag--ok'
                         : variance > 0
-                          ? 'ops-badge--caramel'
-                          : 'ops-badge--danger'
+                          ? 'ops-tag--warn'
+                          : 'ops-tag--danger'
                     }`}
                   >
                     {variance === 0
@@ -499,7 +510,7 @@ export default function ShiftPage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="ops-btn ops-btn--espresso"
+                  className="ops-btn ops-btn--primary"
                   style={{ height: 42 }}
                 >
                   <OpsIcon name="lock" size={16} />
@@ -564,8 +575,8 @@ export default function ShiftPage() {
                             diff === 0
                               ? 'var(--an-ok)'
                               : diff > 0
-                                ? 'var(--an-caramel)'
-                                : 'var(--an-danger)'
+                                ? 'var(--an-accent-ink)'
+                                : 'var(--an-danger-ink)'
                         }}
                       >
                         {diff > 0 ? `+${money(diff)}` : money(diff)}

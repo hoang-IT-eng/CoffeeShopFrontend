@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout';
 import OpsIcon from './components/OpsIcons';
+import { OpsLoading } from './components/OpsStates';
 import { hasRole, useAuth } from './auth';
 import { useLang } from './i18n';
 import LoginPage from './pages/LoginPage';
@@ -53,10 +54,7 @@ function RequireAuth({ children }) {
         className="ops-shell"
         style={{ alignItems: 'center', justifyContent: 'center', padding: 24 }}
       >
-        <div className="ops-panel" style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <OpsIcon name="roastery" size={20} />
-          <strong style={{ fontSize: 13.5 }}>{t('ops.shell.loadingApp')}</strong>
-        </div>
+        <OpsLoading label={t('ops.shell.loadingApp')} />
       </div>
     );
   }

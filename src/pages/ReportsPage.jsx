@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError, OpsLoading } from '../components/OpsStates';
 
-function heatStyle(val, maxVal) {
-  const ratio = Math.min(1, Math.max(0.08, val / Math.max(0.1, maxVal)));
-  return {
-    background: `rgba(181, 131, 90, ${(0.12 + ratio * 0.78).toFixed(2)})`,
-    color: ratio > 0.58 ? '#fffaf3' : 'var(--an-ink)'
-  };
+function heatTierClass(val, maxVal) {
+  const ratio = val / Math.max(0.1, maxVal);
+  if (ratio >= 0.8) return 'is-heat-4';
+  if (ratio >= 0.6) return 'is-heat-3';
+  if (ratio >= 0.4) return 'is-heat-2';
+  if (ratio >= 0.22) return 'is-heat-1';
+  return 'is-heat-0';
 }
 
 export default function ReportsPage() {
@@ -17,10 +19,12 @@ export default function ReportsPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   async function loadReports() {
     setError('');
+    setLoading(true);
     const qs = new URLSearchParams();
     if (from) qs.set('from', from);
     if (to) qs.set('to', to);
@@ -30,6 +34,8 @@ export default function ReportsPage() {
       setData(res);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -115,16 +121,18 @@ export default function ReportsPage() {
           <input
             type="date"
             className="ops-input"
-            style={{ width: 150 }}
+            style={{ width: 'auto', minWidth: 138, flex: '1 1 138px', maxWidth: 164 }}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
+            aria-label={lang === 'vi' ? 'Từ ngày' : 'From date'}
           />
           <input
             type="date"
             className="ops-input"
-            style={{ width: 150 }}
+            style={{ width: 'auto', minWidth: 138, flex: '1 1 138px', maxWidth: 164 }}
             value={to}
             onChange={(e) => setTo(e.target.value)}
+            aria-label={lang === 'vi' ? 'Đến ngày' : 'To date'}
           />
           <button type="button" className="ops-btn" onClick={loadReports}>
             <OpsIcon name="sliders" size={14} />
@@ -141,62 +149,49 @@ export default function ReportsPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
-      {data && (
+      {loading && !data ? (
+        <OpsLoading label={t('ops.common.loading')} />
+      ) : data && (
         <>
-          <section className="ops-pulse-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-            <article className="ops-pulse-lead">
-              <div className="ops-pulse-lead__label">
-                <span>{t('ops.reports.netRevenue')}</span>
-                <OpsIcon name="reports" size={16} />
-              </div>
-              <div className="ops-pulse-lead__val">{money(data.revenue)}</div>
-              <span className="ops-mono" style={{ fontSize: 12, color: 'var(--an-muted)' }}>
+          <section className="ops-ledger-strip">
+            <div className="ops-ledger-cell ops-ledger-cell--lead">
+              <span className="ops-ledger-cell__label">{t('ops.reports.netRevenue')}</span>
+              <strong className="ops-ledger-cell__val">{money(data.revenue)}</strong>
+              <span className="ops-ledger-cell__sub ops-mono">
                 {data.orderCount} {t('ops.dashboard.modeTickets')}
               </span>
-            </article>
+            </div>
 
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.reports.grossMargin')}</span>
-                <OpsIcon name="trendUp" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val" style={{ color: 'var(--an-ok)' }}>
+            <div className="ops-ledger-cell">
+              <span className="ops-ledger-cell__label">{t('ops.reports.grossMargin')}</span>
+              <strong className="ops-ledger-cell__val" style={{ color: 'var(--an-ok)' }}>
                 {money(Math.round(data.revenue * 0.664))}
-              </div>
-              <div className="ops-pulse-metric__sub">
-                <span>COGS: 33.6%</span>
-              </div>
-            </article>
+              </strong>
+              <span className="ops-ledger-cell__sub ops-mono">COGS: 33.6%</span>
+            </div>
 
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.reports.avgTicket')}</span>
-                <OpsIcon name="receipt" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{money(avgTicket)}</div>
-              <div className="ops-pulse-metric__sub">
-                <span>{lang === 'vi' ? 'Tại bàn & Mang đi' : 'Dine-in & Takeaway'}</span>
-              </div>
-            </article>
+            <div className="ops-ledger-cell">
+              <span className="ops-ledger-cell__label">{t('ops.reports.avgTicket')}</span>
+              <strong className="ops-ledger-cell__val">{money(avgTicket)}</strong>
+              <span className="ops-ledger-cell__sub">
+                {lang === 'vi' ? 'Tại bàn & Mang đi' : 'Dine-in & Takeaway'}
+              </span>
+            </div>
 
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.reports.wasteRatio')}</span>
-                <OpsIcon name="bean" size={15} />
-              </div>
-              <div className="ops-pulse-metric__val">{data.wasteRatio ?? 1.38}%</div>
-              <div className="ops-pulse-metric__sub">
-                <span className="ops-badge ops-badge--ok">
-                  {lang === 'vi' ? 'Chuẩn < 2.0%' : '< 2.0% target'}
-                </span>
-              </div>
-            </article>
+            <div className="ops-ledger-cell">
+              <span className="ops-ledger-cell__label">{t('ops.reports.wasteRatio')}</span>
+              <strong className="ops-ledger-cell__val">{data.wasteRatio ?? 1.38}%</strong>
+              <span className="ops-status is-ok">
+                <span className="ops-status__dot" />
+                <span>{lang === 'vi' ? 'Chuẩn < 2.0%' : '< 2.0% target'}</span>
+              </span>
+            </div>
           </section>
 
-          <section className="ops-dash-grid">
-            {/* Peak-Hour Daypart Heatmap */}
+          <section className="ops-report-grid">
+            {/* Hourly Service Accounting Ledger Matrix */}
             <div className="ops-panel">
               <div className="ops-panel-head">
                 <div>
@@ -206,35 +201,52 @@ export default function ReportsPage() {
                 <OpsIcon name="clock" size={17} />
               </div>
 
-              <div className="ops-heatmap" role="table" aria-label={t('ops.reports.heatmapTitle')}>
-                <div />
-                {slots.map((slot) => (
-                  <div
-                    key={slot}
-                    className="ops-mono"
-                    style={{ textAlign: 'center', color: 'var(--an-muted)', fontWeight: 600 }}
-                  >
-                    {slot}
-                  </div>
-                ))}
-
-                {matrix.map((row) => (
-                  <div key={row.day} style={{ display: 'contents' }}>
-                    <div style={{ fontWeight: 700, color: 'var(--an-muted)' }}>
-                      {trData(row.day)}
-                    </div>
-                    {row.values.map((val, idx) => (
-                      <div
-                        key={`${row.day}-${idx}`}
-                        className="ops-heat-cell"
-                        style={heatStyle(val, maxCell)}
-                        title={`${trData(row.day)} ${slots[idx]}: ${val}M VND`}
-                      >
-                        {val.toFixed(1)}
-                      </div>
-                    ))}
-                  </div>
-                ))}
+              <div className="ops-table-wrap">
+                <table className="ops-ledger-matrix" aria-label={t('ops.reports.heatmapTitle')}>
+                  <thead>
+                    <tr>
+                      <th>{lang === 'vi' ? 'Thứ' : 'Day'}</th>
+                      {slots.map((slot) => (
+                        <th key={slot}>{slot}</th>
+                      ))}
+                      <th>Σ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {matrix.map((row) => {
+                      const rowSum = row.values.reduce((acc, v) => acc + v, 0);
+                      return (
+                        <tr key={row.day}>
+                          <td>{trData(row.day)}</td>
+                          {row.values.map((val, idx) => (
+                            <td
+                              key={`${row.day}-${idx}`}
+                              className={heatTierClass(val, maxCell)}
+                              title={`${trData(row.day)} ${slots[idx]}: ${val}M VND`}
+                            >
+                              {val.toFixed(1)}
+                            </td>
+                          ))}
+                          <td>{rowSum.toFixed(1)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td>Σ</td>
+                      {slots.map((slot, cIdx) => {
+                        const colSum = matrix.reduce((s, r) => s + (r.values[cIdx] || 0), 0);
+                        return <td key={slot}>{colSum.toFixed(1)}</td>;
+                      })}
+                      <td>
+                        {matrix
+                          .reduce((s, r) => s + r.values.reduce((a, b) => a + b, 0), 0)
+                          .toFixed(1)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
               </div>
             </div>
 
@@ -271,7 +283,7 @@ export default function ReportsPage() {
           </section>
 
           {/* Category Margin & Waste + Daily Ledger */}
-          <section className="ops-dash-lower">
+          <section className="ops-report-lower">
             <div className="ops-panel">
               <div className="ops-panel-head">
                 <div>
@@ -300,7 +312,7 @@ export default function ReportsPage() {
                           {money(cat.revenue)}
                         </td>
                         <td style={{ textAlign: 'right' }}>
-                          <span className="ops-badge ops-badge--ok ops-mono">{cat.marginPct}%</span>
+                          <span className="ops-tag ops-tag--ok ops-mono">{cat.marginPct}%</span>
                         </td>
                         <td className="ops-mono" style={{ textAlign: 'right', color: 'var(--an-muted)' }}>
                           {cat.wastePct}%

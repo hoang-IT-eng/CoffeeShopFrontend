@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 export default function CustomerFormPage() {
   const { id } = useParams();
@@ -67,7 +68,7 @@ export default function CustomerFormPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       <form
         onSubmit={handleSubmit}
@@ -85,7 +86,7 @@ export default function CustomerFormPage() {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="ops-form-row-2">
           <div className="ops-field">
             <label htmlFor="cust-phone">{t('ops.customers.phoneLabel')}</label>
             <input
@@ -137,7 +138,7 @@ export default function CustomerFormPage() {
         </div>
 
         <div>
-          <button type="submit" disabled={busy} className="ops-btn ops-btn--espresso">
+          <button type="submit" disabled={busy} className="ops-btn ops-btn--primary">
             <OpsIcon name="check" size={15} />
             <span>{t('ops.customers.saveCustomer')}</span>
           </button>

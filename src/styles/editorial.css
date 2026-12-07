@@ -108,10 +108,10 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.55rem;
-  padding: 0.45rem 0.8rem;
+  min-height: 2.45rem;
+  padding: 0.4rem 0.8rem;
   border: 1px solid var(--hp-line);
-  border-radius: 0.15rem;
+  border-radius: 10px;
   background: transparent;
   color: var(--hp-ink);
   font-family: var(--hp-body);
@@ -221,7 +221,7 @@ html.story-active .ed-menu-btn:focus-visible {
 .ed-drawer__close {
   padding: 0.45rem 0.85rem;
   border: 1px solid rgba(248, 246, 241, 0.28);
-  border-radius: 0.15rem;
+  border-radius: 10px;
   background: transparent;
   color: var(--hp-foam);
   font-family: var(--hp-body);
@@ -246,7 +246,7 @@ html.story-active .ed-menu-btn:focus-visible {
 .ed-drawer__heading {
   margin: 0 0 1rem;
   font-size: 0.84rem;
-  color: rgba(248, 246, 241, 0.56);
+  color: rgba(248, 246, 241, 0.68);
 }
 
 .ed-drawer__primary {
@@ -269,9 +269,9 @@ html.story-active .ed-menu-btn:focus-visible {
 }
 
 .ed-drawer__primary a span {
-  font-family: var(--hp-display);
-  font-size: 0.95rem;
-  color: var(--hp-brass);
+  font-family: var(--hp-mono);
+  font-size: 0.86rem;
+  color: #e4b686;
   font-variant-numeric: tabular-nums;
 }
 
@@ -510,14 +510,15 @@ html.story-active .ed-menu-btn:focus-visible {
 }
 
 .ed-tab__num {
-  font-family: var(--hp-display);
-  font-size: 0.88rem;
+  font-family: var(--hp-mono);
+  font-size: 0.8rem;
   color: var(--hp-brass);
   font-variant-numeric: tabular-nums;
 }
 
 .ed-tab__count {
-  font-size: 0.78rem;
+  font-family: var(--hp-mono);
+  font-size: 0.76rem;
   color: var(--hp-brass);
   font-variant-numeric: tabular-nums;
 }
@@ -615,8 +616,8 @@ html.story-active .ed-menu-btn:focus-visible {
 }
 
 .ed-cat-header__num {
-  font-family: var(--hp-display);
-  font-size: 1.05rem;
+  font-family: var(--hp-mono);
+  font-size: 0.92rem;
   color: var(--hp-brass);
   font-variant-numeric: tabular-nums;
 }
@@ -693,6 +694,7 @@ html.story-active .ed-menu-btn:focus-visible {
   top: 0.75rem;
   left: 0.75rem;
   padding: 0.22rem 0.55rem;
+  border-radius: 4px;
   background: var(--hp-ink);
   color: var(--hp-foam);
   font-size: 0.74rem;
@@ -719,8 +721,8 @@ html.story-active .ed-menu-btn:focus-visible {
 .ed-item__name {
   margin: 0 0 0.3rem;
   font-family: var(--hp-display);
-  font-size: 1.32rem;
-  font-weight: 500;
+  font-size: 1.38rem;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
@@ -729,7 +731,7 @@ html.story-active .ed-menu-btn:focus-visible {
   margin: 0 0 0.55rem;
   font-size: 0.84rem;
   font-weight: 600;
-  color: var(--hp-roast);
+  color: var(--hp-brass);
 }
 
 .ed-item__desc {
@@ -768,9 +770,9 @@ html.story-active .ed-menu-btn:focus-visible {
 
 .ed-item__price {
   display: block;
-  font-family: var(--hp-display);
-  font-size: 1.25rem;
-  font-weight: 560;
+  font-family: var(--hp-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
   color: var(--hp-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -799,7 +801,7 @@ html.story-active .ed-menu-btn:focus-visible {
   min-height: 2.5rem;
   padding: 0.5rem 0.95rem;
   border: 1px solid var(--hp-ink);
-  border-radius: 0.15rem;
+  border-radius: 10px;
   background: var(--hp-ink);
   color: var(--hp-foam);
   font-family: var(--hp-body);
@@ -811,14 +813,15 @@ html.story-active .ed-menu-btn:focus-visible {
 
 .ed-buy-btn:hover,
 .ed-buy-btn:focus-visible {
-  background: var(--hp-roast);
-  border-color: var(--hp-roast);
+  background: #3d2a1d;
+  border-color: #3d2a1d;
   outline: none;
 }
 
 .ed-buy-btn.is-added {
-  background: var(--hp-brass);
-  border-color: var(--hp-brass);
+  background: #2e5a44;
+  border-color: #2e5a44;
+  color: #fffaf3;
 }
 
 .ed-dispatch-strip {
@@ -857,6 +860,12 @@ html.story-active .ed-menu-btn:focus-visible {
   color: var(--hp-foam);
   border-top: 1px solid rgba(248, 246, 241, 0.16);
   padding: 0.85rem 0;
+}
+
+@media (max-width: 640px) {
+  .ed-bag-tray {
+    padding-bottom: 4.5rem;
+  }
 }
 
 .ed-bag-tray__inner {
@@ -1210,10 +1219,10 @@ html.story-active .ed-menu-btn:focus-visible {
 
 .ed-quiz__opt {
   padding: 0.58rem 0.95rem;
-  border: 1px solid rgba(248, 246, 241, 0.24);
-  border-radius: 0.15rem;
+  border: 1px solid rgba(245, 236, 223, 0.28);
+  border-radius: 10px;
   background: transparent;
-  color: rgba(248, 246, 241, 0.82);
+  color: rgba(245, 236, 223, 0.88);
   font-family: var(--hp-body);
   font-size: 0.88rem;
   font-weight: 500;
@@ -1230,9 +1239,9 @@ html.story-active .ed-menu-btn:focus-visible {
 }
 
 .ed-quiz__opt.is-selected {
-  background: var(--hp-brass);
-  border-color: var(--hp-brass);
-  color: var(--hp-foam);
+  background: #f5ecdf;
+  border-color: #f5ecdf;
+  color: #2b1d14;
   font-weight: 600;
 }
 
@@ -2391,4 +2400,24 @@ html.story-active .ed-menu-btn:focus-visible {
 .ed-press-rows span {
   font-size: 0.84rem;
   color: var(--hp-mute);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-drawer-backdrop,
+  .ed-drawer,
+  .ed-drawer__primary a,
+  .ed-drawer__primary a strong,
+  .ed-item__media img,
+  .ed-home-journal__img img,
+  .ed-story-card__media img,
+  .ed-inline-link,
+  .ed-tab,
+  .ed-subfilter,
+  .ed-buy-btn,
+  .ed-menu-btn,
+  .ed-quiz__opt,
+  .ed-specimen-row {
+    animation: none !important;
+    transition: none !important;
+  }
 }

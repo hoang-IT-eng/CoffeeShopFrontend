@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './auth';
 import { LanguageProvider } from './i18n';
+import './styles/fonts.css';
 import './styles/app.css';
 import './styles/ops.css';
 

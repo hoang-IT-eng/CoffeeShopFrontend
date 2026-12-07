@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 const PHOTO_PRESETS = [
   '/img/pos/salted-coffee.jpg',
@@ -131,7 +132,7 @@ export default function MenuFormPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       <form onSubmit={handleSubmit} className="ops-shift-grid">
         <div className="ops-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -146,7 +147,7 @@ export default function MenuFormPage() {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="ops-form-row-2">
             <div className="ops-field">
               <label htmlFor="menu-price">{t('ops.menu.priceLabel')}</label>
               <input
@@ -250,7 +251,7 @@ export default function MenuFormPage() {
               {recipes.map((row, idx) => (
                 <div
                   key={idx}
-                  style={{ display: 'grid', gridTemplateColumns: '1fr 110px auto', gap: 8, alignItems: 'center' }}
+                  style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 96px auto', gap: 8, alignItems: 'center' }}
                 >
                   <select
                     className="ops-select"
@@ -287,7 +288,7 @@ export default function MenuFormPage() {
             <button
               type="submit"
               disabled={busy}
-              className="ops-btn ops-btn--espresso"
+              className="ops-btn ops-btn--primary"
               style={{ width: '100%', height: 42 }}
             >
               <OpsIcon name="check" size={16} />
