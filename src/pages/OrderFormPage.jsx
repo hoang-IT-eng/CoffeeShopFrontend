@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsEmpty, OpsError, OpsLoading } from '../components/OpsStates';
 
 function privilegePct(level) {
   if (level === 'Diamond') return 10;
@@ -20,6 +21,7 @@ export default function OrderFormPage() {
   const [tables, setTables] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const [serviceMode, setServiceMode] = useState('dinein');
   const [tableId, setTableId] = useState('');
@@ -36,6 +38,7 @@ export default function OrderFormPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    setLoading(true);
     Promise.all([
       api('/api/orders/form'),
       api('/api/customers').catch(() => [])
@@ -56,7 +59,8 @@ export default function OrderFormPage() {
           setTableId(String(tbls[0].id));
         }
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [searchParams]);
 
   useEffect(() => {
@@ -87,6 +91,14 @@ export default function OrderFormPage() {
       );
     });
   }, [menuItems, activeCategory, query, trData]);
+
+  const cartQtyByItem = useMemo(() => {
+    const map = {};
+    cart.forEach((line) => {
+      map[line.menuItemId] = (map[line.menuItemId] || 0) + line.quantity;
+    });
+    return map;
+  }, [cart]);
 
   const memberMatches = useMemo(() => {
     const q = loyaltyQuery.trim().toLowerCase();
@@ -234,6 +246,12 @@ export default function OrderFormPage() {
     }
   }
 
+  const activeTableLabel = useMemo(() => {
+    if (serviceMode !== 'dinein') return t(`ops.pos.${serviceMode === 'takeaway' ? 'takeaway' : 'roasteryPickup'}`);
+    const found = tables.find((tbl) => String(tbl.id) === String(tableId));
+    return found ? trData(found.name) : '—';
+  }, [serviceMode, tableId, tables, t, trData]);
+
   return (
     <div className="ops-page">
       <header className="ops-header">
@@ -272,137 +290,135 @@ export default function OrderFormPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       <div className="ops-pos-grid">
-        {/* Left Catalog & Category Matrix */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div
-            className="ops-panel"
-            style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px' }}
-          >
-            <div style={{ position: 'relative' }}>
-              <span
-                style={{
-                  position: 'absolute',
-                  left: 11,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  color: 'var(--an-muted)',
-                  display: 'grid'
-                }}
-              >
+        {/* Left Catalog & Typographic Category Strip */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="ops-panel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="ops-search-box" style={{ width: '100%' }}>
+              <span className="ops-search-box__icon">
                 <OpsIcon name="search" size={16} />
               </span>
               <input
                 ref={searchInputRef}
                 className="ops-input"
-                style={{ paddingLeft: 36 }}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('ops.pos.searchPlaceholder')}
               />
             </div>
 
-            <div className="ops-cat-tabs">
+            <div className="ops-tabs" role="tablist" aria-label={t('ops.pos.allCategories')}>
               <button
                 type="button"
-                className={`ops-cat-tab ${activeCategory === 'ALL' ? 'is-on' : ''}`}
+                role="tab"
+                aria-selected={activeCategory === 'ALL'}
+                className={`ops-tab ${activeCategory === 'ALL' ? 'is-on' : ''}`}
                 onClick={() => setActiveCategory('ALL')}
               >
-                {t('ops.pos.allCategories')} ({menuItems.length})
+                <span>{t('ops.pos.allCategories')}</span>
+                <span className="ops-tab__count">{menuItems.length}</span>
               </button>
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
-                  className={`ops-cat-tab ${activeCategory === cat ? 'is-on' : ''}`}
+                  role="tab"
+                  aria-selected={activeCategory === cat}
+                  className={`ops-tab ${activeCategory === cat ? 'is-on' : ''}`}
                   onClick={() => setActiveCategory(cat)}
                 >
-                  {trData(cat)}
+                  <span>{trData(cat)}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="ops-menu-cards">
-            {visibleMenu.map((item) => (
-              <article key={item.id} className="ops-menu-card" data-testid={`pos-item-${item.id}`}>
-                <img
-                  src={item.imageUrl || '/img/pos/salted-coffee.jpg'}
-                  alt={trData(item.name)}
-                  className="ops-menu-card__img"
-                  loading="lazy"
-                />
-                <div className="ops-menu-card__body">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'flex-start' }}>
-                    <strong style={{ fontSize: 13.5, lineHeight: 1.3 }}>{trData(item.name)}</strong>
-                    <strong className="ops-mono" style={{ fontSize: 13, color: 'var(--an-caramel)' }}>
-                      {money(item.price)}
-                    </strong>
-                  </div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: 11.5,
-                      color: 'var(--an-muted)',
-                      lineHeight: 1.42,
-                      flex: 1
-                    }}
+          {loading ? (
+            <OpsLoading label={t('ops.shell.loadingApp')} />
+          ) : visibleMenu.length === 0 ? (
+            <OpsEmpty icon="bean" title={t('ops.shell.cmdEmpty')} />
+          ) : (
+            <div className="ops-pos-catalog">
+              {visibleMenu.map((item, idx) => {
+                const isLead = activeCategory === 'ALL' && !query.trim() && idx < 2;
+                const isBakery = String(item.category || '').includes('Bánh');
+                const variantClass = isLead
+                  ? 'ops-pos-card--lead'
+                  : isBakery
+                    ? 'ops-pos-card--bakery'
+                    : 'ops-pos-card--row';
+                const qtyInCart = cartQtyByItem[item.id] || 0;
+
+                return (
+                  <article
+                    key={item.id}
+                    className={`ops-pos-card ${variantClass} ${qtyInCart > 0 ? 'is-in-cart' : ''}`}
+                    data-testid={`pos-item-${item.id}`}
                   >
-                    {trData(item.description)}
-                  </p>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 4 }}>
+                    <img
+                      src={item.imageUrl || '/img/pos/salted-coffee.jpg'}
+                      alt={trData(item.name)}
+                      className="ops-pos-card__img"
+                      loading="lazy"
+                    />
                     <button
                       type="button"
-                      className="ops-btn ops-btn--sm"
-                      onClick={() => openModifiersForItem(item)}
-                    >
-                      <OpsIcon name="sliders" size={13} />
-                      <span>{t('ops.pos.customize')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="ops-btn ops-btn--primary ops-btn--sm"
+                      className="ops-pos-card__tap"
                       onClick={() => quickAddItem(item)}
                     >
-                      <OpsIcon name="plus" size={14} />
-                      <span>{t('ops.pos.quickAdd')}</span>
+                      <div>
+                        <div className="ops-pos-card__cat">{trData(item.category)}</div>
+                        <div className="ops-pos-card__title">{trData(item.name)}</div>
+                      </div>
+                      {isLead && (
+                        <p className="ops-pos-card__desc">{trData(item.description)}</p>
+                      )}
+                      <div className="ops-pos-card__foot">
+                        <strong className="ops-pos-card__price">{money(item.price)}</strong>
+                        {qtyInCart > 0 && (
+                          <span className="ops-pos-card__qty">{qtyInCart}×</span>
+                        )}
+                      </div>
                     </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+                    <button
+                      type="button"
+                      className="ops-pos-mod-btn"
+                      aria-label={t('ops.pos.customize')}
+                      title={t('ops.pos.customize')}
+                      onClick={() => openModifiersForItem(item)}
+                    >
+                      <OpsIcon name="sliders" size={14} />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Right Running Counter Ticket */}
-        <aside className="ops-ticket-rail" aria-label={t('ops.pos.ticketHeader')}>
-          <div
-            style={{
-              background: '#2b1d14',
-              color: '#f5ecdf',
-              padding: '14px 16px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <OpsIcon name="receipt" size={17} />
-              <strong style={{ fontSize: 14 }}>{t('ops.pos.ticketHeader')}</strong>
+        {/* Right Running Paper Ticket */}
+        <aside className="ops-ticket-paper" aria-label={t('ops.pos.ticketHeader')}>
+          <div className="ops-ticket-head">
+            <div>
+              <span style={{ fontSize: 11.5, color: '#d5c1ad', fontFamily: 'var(--an-font-mono)' }}>
+                {activeTableLabel}
+              </span>
+              <h2>{t('ops.pos.ticketHeader')}</h2>
             </div>
             {cart.length > 0 && (
               <button
                 type="button"
                 onClick={() => setCart([])}
                 style={{
-                  border: '1px solid rgba(245,236,223,0.22)',
+                  border: '1px solid rgba(245,236,223,0.28)',
                   background: 'transparent',
                   color: '#f5ecdf',
                   borderRadius: 6,
-                  padding: '3px 8px',
+                  padding: '4px 9px',
                   fontSize: 11.5,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   fontFamily: 'inherit'
                 }}
@@ -412,16 +428,7 @@ export default function OrderFormPage() {
             )}
           </div>
 
-          {/* Table & Loyalty Assignment */}
-          <div
-            style={{
-              padding: '12px 14px',
-              borderBottom: '1px solid var(--an-line)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 9
-            }}
-          >
+          <div className="ops-ticket-section">
             {serviceMode === 'dinein' && (
               <div className="ops-field">
                 <label htmlFor="pos-table-select">{t('ops.pos.selectTable')}</label>
@@ -447,7 +454,6 @@ export default function OrderFormPage() {
               placeholder={t('ops.pos.guestNamePlaceholder')}
             />
 
-            {/* Loyalty Member Lookup */}
             {selectedMember ? (
               <div
                 style={{
@@ -456,8 +462,8 @@ export default function OrderFormPage() {
                   justifyContent: 'space-between',
                   padding: '7px 10px',
                   borderRadius: 8,
-                  background: 'color-mix(in srgb, var(--an-ok) 12%, var(--an-panel))',
-                  border: '1px solid color-mix(in srgb, var(--an-ok) 35%, var(--an-line))',
+                  background: 'var(--an-soft)',
+                  border: '1px solid color-mix(in srgb, var(--an-ok) 40%, var(--an-line))',
                   fontSize: 12
                 }}
               >
@@ -536,8 +542,7 @@ export default function OrderFormPage() {
             )}
           </div>
 
-          {/* Running Line Items */}
-          <div style={{ padding: '12px 14px', maxHeight: 330, overflowY: 'auto' }}>
+          <div className="ops-ticket-section" style={{ maxHeight: 330, overflowY: 'auto' }}>
             {cart.length === 0 ? (
               <p style={{ margin: '18px 0', textAlign: 'center', fontSize: 12.5, color: 'var(--an-muted)' }}>
                 {t('ops.pos.emptyCart')}
@@ -576,10 +581,12 @@ export default function OrderFormPage() {
                         style={{
                           border: 0,
                           background: 'transparent',
-                          color: 'var(--an-caramel)',
-                          fontSize: 11.5,
+                          color: 'var(--an-accent-ink)',
+                          fontSize: 12,
                           fontWeight: 600,
                           padding: 0,
+                          textDecoration: 'underline',
+                          textUnderlineOffset: 3,
                           cursor: 'pointer',
                           fontFamily: 'inherit'
                         }}
@@ -615,17 +622,7 @@ export default function OrderFormPage() {
             )}
           </div>
 
-          {/* Totals & Fire Buttons */}
-          <div
-            style={{
-              padding: '14px 16px',
-              background: 'var(--an-soft)',
-              borderTop: '1px solid var(--an-line)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8
-            }}
-          >
+          <div className="ops-ticket-totals">
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5 }}>
               <span>{tf('ops.pos.subtotal', { count: totalCount })}</span>
               <span className="ops-mono">{money(subtotal)}</span>
@@ -650,8 +647,8 @@ export default function OrderFormPage() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'baseline',
-                paddingTop: 6,
-                borderTop: '1px solid var(--an-line)'
+                paddingTop: 8,
+                borderTop: '1.5px solid var(--an-ink)'
               }}
             >
               <strong style={{ fontSize: 14 }}>{t('ops.pos.totalDue')}</strong>
@@ -663,8 +660,8 @@ export default function OrderFormPage() {
             <button
               type="button"
               disabled={!cart.length || submitting}
-              className="ops-btn ops-btn--espresso"
-              style={{ height: 42, marginTop: 4 }}
+              className="ops-btn ops-btn--primary"
+              style={{ height: 44, marginTop: 4 }}
               onClick={() => submitOrder(false)}
             >
               <OpsIcon name="bolt" size={16} />

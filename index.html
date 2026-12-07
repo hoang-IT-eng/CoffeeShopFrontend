@@ -16,167 +16,57 @@
         }
       } catch (e) {}
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,560;9..144,650&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/fonts/be-vietnam-pro-vietnamese-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-      rel="stylesheet"
+      rel="preload"
+      href="/fonts/be-vietnam-pro-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="preload"
+      href="/fonts/be-vietnam-pro-vietnamese-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script id="tailwind-config">
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            colors: {
-              "on-tertiary-fixed": "#40260f",
-              "on-error": "#ffffff",
-              outline: "#a68b74",
-              surface: "#f5ecdf",
-              "secondary-fixed-dim": "#dcae7c",
-              "surface-container-high": "#eadfcd",
-              "tertiary-container": "#5c2e1f",
-              "primary-fixed": "#efdfc9",
-              "inverse-surface": "#2b1d14",
-              "surface-container-highest": "#e2d4c4",
-              "on-tertiary-fixed-variant": "#7a4a22",
-              "on-secondary-fixed-variant": "#7c5227",
-              background: "#f5ecdf",
-              "surface-bright": "#fbf5ea",
-              "inverse-primary": "#d9b48f",
-              "on-background": "#2b1d14",
-              "surface-tint": "#74584e",
-              tertiary: "#3a2415",
-              "on-secondary-fixed": "#2f1500",
-              "on-surface-variant": "#7a6554",
-              "surface-container-lowest": "#fffaf3",
-              "on-primary-fixed-variant": "#6d4c33",
-              secondary: "#9a6b3a",
-              "secondary-fixed": "#f0dcbc",
-              error: "#ba1a1a",
-              "secondary-container": "#b5835a",
-              "surface-container": "#f1e7d7",
-              "inverse-on-surface": "#f5ecdf",
-              "on-primary-container": "#d8c3ae",
-              "tertiary-fixed": "#f3ddc8",
-              "on-primary-fixed": "#2a170f",
-              "on-error-container": "#93000a",
-              "primary-container": "#2b1d14",
-              "on-secondary-container": "#2b1d14",
-              "surface-variant": "#eee2d0",
-              "on-primary": "#f5ecdf",
-              "error-container": "#f6d9d2",
-              "surface-container-low": "#faf3e7",
-              "on-secondary": "#ffffff",
-              "on-tertiary": "#ffffff",
-              primary: "#2b1d14",
-              "on-tertiary-container": "#e8b48c",
-              "surface-dim": "#e6dac6",
-              "tertiary-fixed-dim": "#dfa878",
-              "on-surface": "#2b1d14",
-              "primary-fixed-dim": "#dcc19c",
-              "outline-variant": "#e2d4c4"
-            },
-            borderRadius: {
-              DEFAULT: "0.375rem",
-              lg: "0.625rem",
-              xl: "0.625rem",
-              full: "9999px"
-            },
-            boxShadow: {
-              sm: "0 1px 2px rgba(43, 29, 20, 0.06)",
-              DEFAULT: "0 1px 2px rgba(43, 29, 20, 0.06)",
-              md: "0 1px 2px rgba(43, 29, 20, 0.06)",
-              lg: "0 1px 3px rgba(43, 29, 20, 0.08)",
-              xl: "0 16px 36px rgba(43, 29, 20, 0.16)",
-              "2xl": "0 16px 36px rgba(43, 29, 20, 0.16)",
-              inner: "inset 0 1px 2px rgba(43, 29, 20, 0.05)",
-              none: "none"
-            },
-            spacing: {
-              "margin-desktop": "1.5rem",
-              "gutter-desktop": "1.25rem",
-              margin: "1rem",
-              "gutter-tablet": "0.75rem",
-              "margin-tablet": "1.25rem",
-              "space-lg": "1rem",
-              "space-xs": "0.25rem",
-              "space-xl": "1.5rem",
-              "space-md": "0.75rem",
-              "space-sm": "0.5rem",
-              gutter: "1rem",
-              "space-2xl": "2rem",
-            },
-            fontFamily: {
-              "body-lg": ["Be Vietnam Pro", "sans-serif"],
-              "headline-xl-mobile": ["Be Vietnam Pro", "sans-serif"],
-              "label-sm": ["Be Vietnam Pro", "sans-serif"],
-              "headline-lg": ["Be Vietnam Pro", "sans-serif"],
-              "headline-sm": ["Be Vietnam Pro", "sans-serif"],
-              "body-sm": ["Be Vietnam Pro", "sans-serif"],
-              "price-display-md": ["Be Vietnam Pro", "sans-serif"],
-              "price-display-lg": ["Be Vietnam Pro", "sans-serif"],
-              "headline-xl": ["Be Vietnam Pro", "sans-serif"],
-              "headline-lg-mobile": ["Be Vietnam Pro", "sans-serif"],
-              "headline-md": ["Be Vietnam Pro", "sans-serif"],
-              "label-lg": ["Be Vietnam Pro", "sans-serif"],
-              "label-md": ["Be Vietnam Pro", "sans-serif"],
-              "body-md": ["Be Vietnam Pro", "sans-serif"],
-            },
-            fontSize: {
-              "body-lg": ["18px", { lineHeight: "26px", fontWeight: "400" }],
-              "headline-xl-mobile": [
-                "30px",
-                { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "700" },
-              ],
-              "label-sm": [
-                "12px",
-                { lineHeight: "16px", letterSpacing: "0.03em", fontWeight: "700" },
-              ],
-              "headline-lg": [
-                "32px",
-                { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700" },
-              ],
-              "headline-sm": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-              "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-              "price-display-md": ["20px", { lineHeight: "26px", fontWeight: "700" }],
-              "price-display-lg": [
-                "28px",
-                { lineHeight: "34px", letterSpacing: "-0.01em", fontWeight: "800" },
-              ],
-              "headline-xl": [
-                "40px",
-                { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "700" },
-              ],
-              "headline-lg-mobile": [
-                "24px",
-                { lineHeight: "32px", letterSpacing: "0em", fontWeight: "700" },
-              ],
-              "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
-              "label-lg": [
-                "16px",
-                { lineHeight: "22px", letterSpacing: "0.01em", fontWeight: "600" },
-              ],
-              "label-md": [
-                "14px",
-                { lineHeight: "18px", letterSpacing: "0.02em", fontWeight: "600" },
-              ],
-              "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-            },
-          },
-        },
-      };
-    </script>
+    <link
+      rel="preload"
+      href="/fonts/be-vietnam-pro-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/cormorant-garamond-vietnamese-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/cormorant-garamond-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/jetbrains-mono-latin-500-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
   </head>
-  <body class="bg-surface font-body-md text-on-surface antialiased min-h-screen">
+  <body class="app-body">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

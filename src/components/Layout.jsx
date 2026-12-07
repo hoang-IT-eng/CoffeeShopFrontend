@@ -423,7 +423,7 @@ export default function Layout() {
             {cashier && (
               <Link
                 to="/shift"
-                className={`ops-shift-pill ${shiftSummary.open ? 'is-open' : 'is-closed'}`}
+                className={`ops-shift-status ${shiftSummary.open ? 'is-open' : 'is-closed'}`}
                 data-testid="topbar-shift-pill"
               >
                 <span className="ops-shift-dot" />
@@ -437,7 +437,7 @@ export default function Layout() {
                 ) : (
                   <>
                     <span>{t('ops.shell.shiftClosed')}</span>
-                    <span style={{ color: 'var(--an-caramel)' }}>{t('ops.shell.openDrawerPrompt')}</span>
+                    <span className="ops-shift-status__cta">{t('ops.shell.openDrawerPrompt')}</span>
                   </>
                 )}
               </Link>

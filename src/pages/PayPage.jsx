@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 export default function PayPage() {
   const { orderId } = useParams();
@@ -81,40 +82,20 @@ export default function PayPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       {order && (
         <div className="ops-shift-grid">
           <form onSubmit={handleSubmit} className="ops-panel" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="ops-field">
               <label>{t('ops.payments.selectMethod')}</label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+              <div className="ops-method-grid">
                 {methods.map((m) => (
                   <button
                     key={m.key}
                     type="button"
                     onClick={() => setMethod(m.key)}
-                    style={{
-                      padding: '12px 10px',
-                      borderRadius: 9,
-                      border:
-                        method === m.key
-                          ? '2px solid var(--an-caramel)'
-                          : '1px solid var(--an-line)',
-                      background:
-                        method === m.key
-                          ? 'color-mix(in srgb, var(--an-caramel) 14%, var(--an-panel))'
-                          : 'var(--an-panel)',
-                      color: 'var(--an-ink)',
-                      fontFamily: 'inherit',
-                      fontWeight: 600,
-                      fontSize: 12.5,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 6,
-                      cursor: 'pointer'
-                    }}
+                    className={`ops-method-btn ${method === m.key ? 'is-on' : ''}`}
                   >
                     <OpsIcon name={m.icon} size={20} />
                     <span>{m.label}</span>
@@ -153,6 +134,7 @@ export default function PayPage() {
                     marginTop: 8,
                     padding: '10px 12px',
                     borderRadius: 8,
+                    border: '1px solid var(--an-line)',
                     background: 'var(--an-soft)',
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -191,7 +173,7 @@ export default function PayPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="ops-btn ops-btn--espresso"
+              className="ops-btn ops-btn--primary"
               style={{ height: 44, fontSize: 14 }}
             >
               <OpsIcon name="print" size={17} />
@@ -199,27 +181,32 @@ export default function PayPage() {
             </button>
           </form>
 
-          <aside className="ops-panel">
-            <div className="ops-panel-head">
-              <h2>{t('ops.payments.orderSummary')}</h2>
+          <aside className="ops-ticket-paper" style={{ position: 'static' }}>
+            <div className="ops-ticket-head">
+              <div>
+                <span style={{ fontSize: 11.5, opacity: 0.8 }}>#{order.id}</span>
+                <h2>{t('ops.payments.orderSummary')}</h2>
+              </div>
               <strong className="ops-mono" style={{ fontSize: 18 }}>
                 {money(order.total)}
               </strong>
             </div>
 
-            <ul className="ops-kds-items" style={{ borderBottom: 0 }}>
-              {(order.details || []).map((line, i) => (
-                <li key={line.id || i}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <span>
-                      <strong className="ops-mono">{line.quantity}×</strong> {trData(line.name)}
-                    </span>
-                    <span className="ops-mono">{money(line.price * line.quantity)}</span>
-                  </div>
-                  {line.modifiers && <small>{trData(line.modifiers)}</small>}
-                </li>
-              ))}
-            </ul>
+            <div className="ops-ticket-section">
+              <ul className="ops-kds-items" style={{ borderBottom: 0 }}>
+                {(order.details || []).map((line, i) => (
+                  <li key={line.id || i}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span>
+                        <strong className="ops-mono">{line.quantity}×</strong> {trData(line.name)}
+                      </span>
+                      <span className="ops-mono">{money(line.price * line.quantity)}</span>
+                    </div>
+                    {line.modifiers && <small>{trData(line.modifiers)}</small>}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </aside>
         </div>
       )}

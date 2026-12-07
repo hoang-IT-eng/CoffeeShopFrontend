@@ -32,7 +32,6 @@ const toProgress = (frame) =>
 const toFrameIndex = (progress) =>
   clamp01((progress - HOLD_START) / (1 - HOLD_START - HOLD_END)) * (COUNT - 1);
 
-/* Locale hiển thị số — component cập nhật theo ngôn ngữ đang chọn. */
 let storyLocale = 'vi-VN';
 const fmtCache = {};
 function storyFmt(kind) {
@@ -51,10 +50,6 @@ function storyFmt(kind) {
 const whole = { format: (n) => storyFmt('whole').format(n) };
 const tenth = { format: (n) => storyFmt('tenth').format(n) };
 
-/**
- * `from`/`to` là số frame của video gốc (coffee_scroll_demo/frames), khớp với cảnh thật.
- * `value(t)` nhận tiến độ 0–1 của chương và trả về con số hiển thị ở góc.
- */
 export const CHAPTERS = [
   {
     id: 'doi',
@@ -163,7 +158,6 @@ export default function FrameStory() {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const readoutRef = useRef(null);
-  const reelRef = useRef(null);
   const activeIndexRef = useRef(0);
   const { lang, t } = useLang();
   storyLocale = lang === 'vi' ? 'vi-VN' : 'en-US';
@@ -184,19 +178,12 @@ export default function FrameStory() {
 
   useEffect(() => {
     const readout = readoutRef.current;
-    const reel = reelRef.current;
     const chapter = chaptersRef.current[activeIndexRef.current];
-    if (!chapter) return;
-    if (readout) {
-      const unitEl = readout.querySelector('.fs-readout__unit');
-      const captionEl = readout.querySelector('.fs-readout__caption');
-      if (unitEl) unitEl.textContent = chapter.unit;
-      if (captionEl) captionEl.textContent = chapter.caption;
-    }
-    if (reel) {
-      const nameEl = reel.querySelector('.fs-reel__name');
-      if (nameEl) nameEl.textContent = chapter.label;
-    }
+    if (!chapter || !readout) return;
+    const unitEl = readout.querySelector('.fs-readout__unit');
+    const captionEl = readout.querySelector('.fs-readout__caption');
+    if (unitEl) unitEl.textContent = chapter.unit;
+    if (captionEl) captionEl.textContent = chapter.caption;
   }, [lang]);
 
   useEffect(() => {
@@ -204,7 +191,6 @@ export default function FrameStory() {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     const readout = readoutRef.current;
-    const reel = reelRef.current;
     if (!track || !stage || !canvas || !readout) return undefined;
 
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -212,12 +198,9 @@ export default function FrameStory() {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(pointer: fine)').matches;
     const chapterEls = CHAPTERS.map((chapter) => stage.querySelector(`[data-chapter="${chapter.id}"]`));
-    const railEls = CHAPTERS.map((chapter) => stage.querySelector(`[data-rail="${chapter.id}"]`));
     const valueEl = readout.querySelector('.fs-readout__value');
     const unitEl = readout.querySelector('.fs-readout__unit');
     const captionEl = readout.querySelector('.fs-readout__caption');
-    const reelIndexEl = reel?.querySelector('.fs-reel__index');
-    const reelNameEl = reel?.querySelector('.fs-reel__name');
 
     const frames = new Array(COUNT);
     const chapterState = CHAPTERS.map(() => ({ enter: '', exit: '', on: null }));
@@ -312,19 +295,13 @@ export default function FrameStory() {
       const chapter = chaptersRef.current[index];
       unitEl.textContent = chapter.unit;
       captionEl.textContent = chapter.caption;
-      if (reelIndexEl) reelIndexEl.textContent = String(index + 1).padStart(2, '0');
-      if (reelNameEl) reelNameEl.textContent = chapter.label;
-      railEls.forEach((el, railIndex) => {
-        el.classList.toggle('is-active', railIndex === index);
-        el.classList.toggle('is-past', railIndex < index);
-      });
       if (!reduce) {
         readout.animate(
           [
-            { opacity: 0, transform: 'translate3d(0, 0.6rem, 0)' },
+            { opacity: 0, transform: 'translate3d(0, 0.5rem, 0)' },
             { opacity: 1, transform: 'translate3d(0, 0, 0)' }
           ],
-          { duration: 620, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
+          { duration: 480, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
         );
       }
     };
@@ -363,7 +340,6 @@ export default function FrameStory() {
         lastValue = value;
       }
 
-      const openGate = smooth(0, 0.085, progress);
       const exitGate = smooth(0.88, 1.0, progress);
       const steamHeat =
         0.28 +
@@ -371,10 +347,8 @@ export default function FrameStory() {
         0.72 * smooth(0.8, 0.94, progress);
 
       stage.style.setProperty('--p', progress.toFixed(4));
-      stage.style.setProperty('--open', openGate.toFixed(4));
       stage.style.setProperty('--exit', exitGate.toFixed(4));
       stage.style.setProperty('--steam', clamp01(steamHeat).toFixed(3));
-      stage.style.setProperty('--cue', (1 - smooth(0, 0.025, progress)).toFixed(3));
     };
 
     const measure = () => {
@@ -479,24 +453,6 @@ export default function FrameStory() {
           </div>
           <div className="fs-grain" aria-hidden="true" />
 
-          <div className="fs-aperture" aria-hidden="true">
-            <span className="fs-letterbox fs-letterbox--top">
-              <span className="fs-letterbox__bar fs-letterbox__bar--top" />
-            </span>
-            <span className="fs-letterbox fs-letterbox--bottom">
-              <span className="fs-letterbox__bar fs-letterbox__bar--bottom" />
-            </span>
-            <span className="fs-frame-line" />
-          </div>
-
-          <div className="fs-reel" ref={reelRef} aria-hidden="true">
-            <span className="fs-reel__tag">{t('story.reelTag')}</span>
-            <span className="fs-reel__index">01</span>
-            <span className="fs-reel__sep">/ {String(chapters.length).padStart(2, '0')}</span>
-            <span className="fs-reel__dot" />
-            <span className="fs-reel__name">{chapters[0].label}</span>
-          </div>
-
           <div className="fs-copy">
             {chapters.map((chapter, index) => (
               <article
@@ -506,33 +462,20 @@ export default function FrameStory() {
                 key={chapter.id}
               >
                 {index === 0 ? (
-                  <>
-                    <p className="fs-eyebrow fs-rise" style={{ '--i': 0 }}>
-                      <span className="fs-eyebrow__rule" aria-hidden="true" />
-                      <span>{t('story.eyebrow')}</span>
-                    </p>
-                    <h1 className="fs-title">
-                      <span className="fs-line">
-                        <span className="fs-line__in fs-rise" style={{ '--i': 1 }}>An</span>
-                      </span>
-                      <span className="fs-line fs-title__indent">
-                        <span className="fs-line__in fs-rise" style={{ '--i': 2 }}>Roastery</span>
-                      </span>
-                    </h1>
-                  </>
+                  <h1 className="fs-title">
+                    <span className="fs-line">
+                      <span className="fs-line__in fs-rise" style={{ '--i': 0 }}>An</span>
+                    </span>
+                    <span className="fs-line fs-title__indent">
+                      <span className="fs-line__in fs-rise" style={{ '--i': 1 }}>Roastery</span>
+                    </span>
+                  </h1>
                 ) : (
-                  <>
-                    <p className="fs-chapter__meta" aria-hidden="true">
-                      <span>{String(index + 1).padStart(2, '0')} / {String(chapters.length).padStart(2, '0')}</span>
-                      <span className="fs-chapter__meta-sep" />
-                      <span>{chapter.label}</span>
-                    </p>
-                    <h2 className="fs-heading">
-                      <Lines lines={chapter.heading} />
-                    </h2>
-                  </>
+                  <h2 className="fs-heading">
+                    <Lines lines={chapter.heading} />
+                  </h2>
                 )}
-                <p className={`fs-body${index === 0 ? ' fs-rise' : ''}`} style={{ '--i': index === 0 ? 3 : 2 }}>
+                <p className={`fs-body${index === 0 ? ' fs-rise' : ''}`} style={{ '--i': index === 0 ? 2 : 1 }}>
                   {chapter.body}
                 </p>
                 {chapter.actions && (
@@ -552,32 +495,6 @@ export default function FrameStory() {
             </p>
             <p className="fs-readout__caption">{chapters[0].caption}</p>
           </div>
-
-          <nav className="fs-rail" aria-label={t('story.railLabel')}>
-            <span className="fs-rail__track" aria-hidden="true">
-              <span className="fs-rail__fill" />
-            </span>
-            <ol>
-              {chapters.map((chapter, index) => (
-                <li key={chapter.id} style={{ '--at': WINDOWS[index].start }}>
-                  <a
-                    href={`#hanh-trinh-${chapter.id}`}
-                    data-rail={chapter.id}
-                    className={index === 0 ? 'is-active' : undefined}
-                  >
-                    <span className="fs-rail__label">{chapter.label}</span>
-                    <span className="fs-rail__tick" aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <p className="fs-cue" aria-hidden="true">
-            <span className="fs-cue__line" />
-            <span>{t('story.cue')}</span>
-          </p>
-          <span className="fs-bar" aria-hidden="true" />
         </div>
       </div>
     </section>

@@ -4,6 +4,8 @@ import { api } from '../api';
 import { hasRole, useAuth } from '../auth';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError, OpsLoading } from '../components/OpsStates';
+import '../styles/dashboard.css';
 
 const RANGES = ['today', 'week', 'month', 'year'];
 
@@ -46,24 +48,12 @@ function RushSvgChart({ points, mode, money, t }) {
 
   return (
     <div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          padding: '8px 12px',
-          borderRadius: 8,
-          background: 'var(--an-soft)',
-          marginBottom: 10,
-          fontSize: 12.5
-        }}
-      >
+      <div className="dash-chart-readout">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 600 }}>
           <OpsIcon name="clock" size={14} />
           <span className="ops-mono">{active.pt.label}</span>
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span>
             {t('ops.dashboard.modeRevenue')}:{' '}
             <strong className="ops-mono">{money(active.pt.revenue)}</strong>
@@ -83,7 +73,7 @@ function RushSvgChart({ points, mode, money, t }) {
       >
         <defs>
           <linearGradient id="anRushFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#b5835a" stopOpacity="0.32" />
+            <stop offset="0%" stopColor="#b5835a" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#b5835a" stopOpacity="0.01" />
           </linearGradient>
         </defs>
@@ -107,8 +97,8 @@ function RushSvgChart({ points, mode, money, t }) {
         <path
           d={linePath}
           fill="none"
-          stroke="#b5835a"
-          strokeWidth="2.5"
+          stroke="var(--an-caramel)"
+          strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -119,9 +109,9 @@ function RushSvgChart({ points, mode, money, t }) {
             x2={active.x}
             y1={padT}
             y2={padT + innerH}
-            stroke="#b5835a"
+            stroke="var(--an-caramel)"
             strokeDasharray="2 3"
-            opacity="0.65"
+            opacity="0.7"
           />
         )}
 
@@ -144,9 +134,9 @@ function RushSvgChart({ points, mode, money, t }) {
               <circle
                 cx={c.x}
                 cy={c.y}
-                r={isFocus ? 5.2 : 3.2}
-                fill={isFocus ? '#2b1d14' : '#b5835a'}
-                stroke="#fffaf3"
+                r={isFocus ? 5 : 3.2}
+                fill={isFocus ? 'var(--an-ink)' : 'var(--an-caramel)'}
+                stroke="var(--an-panel)"
                 strokeWidth="2"
               />
               <text
@@ -178,11 +168,13 @@ export default function DashboardPage() {
   const [chartMode, setChartMode] = useState('revenue');
   const [data, setData] = useState(null);
   const [shiftInfo, setShiftInfo] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let alive = true;
     setError('');
+    setLoading(true);
     Promise.all([
       api(`/api/dashboard?range=${range}`),
       cashier ? api('/api/shift').catch(() => null) : Promise.resolve(null)
@@ -194,6 +186,9 @@ export default function DashboardPage() {
       })
       .catch((err) => {
         if (alive) setError(err.message);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
       });
     return () => {
       alive = false;
@@ -233,7 +228,7 @@ export default function DashboardPage() {
 
   const liveQueue = useMemo(() => {
     const list = data?.recentOrders || [];
-    return list.filter((o) => o.status !== 'Completed' && o.status !== 'Cancelled').slice(0, 5);
+    return list.filter((o) => o.status !== 'Completed' && o.status !== 'Cancelled').slice(0, 6);
   }, [data]);
 
   const stockAlerts = useMemo(() => {
@@ -268,12 +263,14 @@ export default function DashboardPage() {
         </div>
 
         <div className="ops-actions">
-          <div className="ops-seg" role="group" aria-label="Time range">
+          <div className="ops-tabs" role="tablist" aria-label="Time range">
             {RANGES.map((r) => (
               <button
                 key={r}
                 type="button"
-                className={range === r ? 'is-on' : ''}
+                role="tab"
+                aria-selected={range === r}
+                className={`ops-tab ${range === r ? 'is-on' : ''}`}
                 onClick={() => setRange(r)}
               >
                 {t(`ops.ranges.${r}`)}
@@ -287,128 +284,96 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {error && (
-        <div className="ops-alert" role="alert">
-          <span>{error}</span>
-        </div>
-      )}
+      <OpsError message={error} />
+
+      {loading && !data && <OpsLoading label={t('ops.shell.loadingApp')} />}
 
       {data && (
         <>
-          {/* 5 Live Cafe Pulse KPIs */}
-          <section className="ops-pulse-strip">
-            <article className="ops-pulse-lead">
-              <div className="ops-pulse-lead__label">
-                <span>{t('ops.dashboard.netSales')}</span>
-                <OpsIcon name="roastery" size={17} />
-              </div>
-              <div className="ops-pulse-lead__val">{money(data.revenue)}</div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
+          {/* Typographic Revenue Lead Band (Single ruled paper strip, not 5 identical cards) */}
+          <section className="dash-hero-ledger" aria-label={t('ops.dashboard.netSales')}>
+            <div className="dash-hero-lead">
+              <div className="dash-hero-lead__label">{t('ops.dashboard.netSales')}</div>
+              <div className="dash-hero-lead__value">{money(data.revenue)}</div>
+              <div className="dash-hero-lead__meta">
                 {growthPct !== null ? (
-                  <span
-                    className={`ops-badge ${growthPct >= 0 ? 'ops-badge--ok' : 'ops-badge--danger'}`}
-                  >
-                    <OpsIcon name={growthPct >= 0 ? 'trendUp' : 'trendDown'} size={13} />
+                  <span className={`dash-delta ${growthPct < 0 ? 'is-down' : ''}`}>
+                    <OpsIcon name={growthPct >= 0 ? 'trendUp' : 'trendDown'} size={14} />
                     {growthPct >= 0 ? `+${growthPct}%` : `${growthPct}%`} {t('ops.dashboard.vsPrev')}
                   </span>
                 ) : (
-                  <span className="ops-badge">{t('ops.dashboard.firstPeriod')}</span>
+                  <span>{t('ops.dashboard.firstPeriod')}</span>
                 )}
-                <span className="ops-mono" style={{ color: 'var(--an-muted)' }}>
+                <span className="ops-mono">
                   {data.orderCount} {t('ops.dashboard.modeTickets')}
                 </span>
               </div>
-            </article>
+            </div>
 
-            <Link to="/orders" className="ops-pulse-metric" style={{ textDecoration: 'none' }}>
-              <div className="ops-pulse-metric__top">
+            <Link to="/orders" className="dash-hero-col">
+              <span className="dash-hero-col__label">
                 <span>{t('ops.dashboard.activeTickets')}</span>
-                <OpsIcon name="kds" size={16} />
-              </div>
-              <div className="ops-pulse-metric__val">{openTotal}</div>
-              <div className="ops-pulse-metric__sub">
-                <span>
-                  {tf('ops.dashboard.ticketBreakdown', {
-                    queued: data.openNew || 0,
-                    making: data.openMaking || 0,
-                    ready: data.openReady || 0
-                  })}
-                </span>
-              </div>
+                <OpsIcon name="kds" size={15} />
+              </span>
+              <span className="dash-hero-col__val">{openTotal}</span>
+              <span className="dash-hero-col__sub">
+                {tf('ops.dashboard.ticketBreakdown', {
+                  queued: data.openNew || 0,
+                  making: data.openMaking || 0,
+                  ready: data.openReady || 0
+                })}
+              </span>
             </Link>
 
-            <article className="ops-pulse-metric">
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.dashboard.avgPrep')}</span>
-                <OpsIcon name="clock" size={16} />
-              </div>
-              <div className="ops-pulse-metric__val">{prepDisplay}</div>
-              <div className="ops-pulse-metric__sub">
-                <span className="ops-badge ops-badge--ok">{t('ops.dashboard.prepTarget')}</span>
-              </div>
-            </article>
-
-            <Link to="/tables" className="ops-pulse-metric" style={{ textDecoration: 'none' }}>
-              <div className="ops-pulse-metric__top">
-                <span>{t('ops.dashboard.occupancy')}</span>
-                <OpsIcon name="floor" size={16} />
-              </div>
-              <div className="ops-pulse-metric__val">
+            <Link to="/tables" className="dash-hero-col">
+              <span className="dash-hero-col__label">
+                <span>{t('ops.dashboard.occupancy')} · {prepDisplay}</span>
+                <OpsIcon name="floor" size={15} />
+              </span>
+              <span className="dash-hero-col__val">
                 {data.tablesInUse}/{data.tableCount}
-              </div>
-              <div>
-                <div className="ops-meter" style={{ marginBottom: 5 }}>
-                  <i style={{ width: `${occupancyPct}%` }} />
-                </div>
-                <div className="ops-pulse-metric__sub">
-                  <span>{tf('ops.dashboard.occupancySub', { pct: occupancyPct })}</span>
-                </div>
-              </div>
+              </span>
+              <span className="dash-hero-col__sub">
+                {tf('ops.dashboard.occupancySub', { pct: occupancyPct })} · {t('ops.dashboard.prepTarget')}
+              </span>
             </Link>
 
-            <Link
-              to={cashier ? '/shift' : '/payments'}
-              className="ops-pulse-metric"
-              style={{ textDecoration: 'none' }}
-            >
-              <div className="ops-pulse-metric__top">
+            <Link to={cashier ? '/shift' : '/payments'} className="dash-hero-col">
+              <span className="dash-hero-col__label">
                 <span>{t('ops.dashboard.drawerCash')}</span>
-                <OpsIcon name="shift" size={16} />
-              </div>
-              <div className="ops-pulse-metric__val">{money(drawerCash)}</div>
-              <div className="ops-pulse-metric__sub">
-                {drawerOpen ? (
-                  <span className="ops-badge ops-badge--ok">
-                    {tf('ops.dashboard.drawerOpenTag', { id: drawerShiftId || 1 })}
-                  </span>
-                ) : (
-                  <span className="ops-badge ops-badge--danger">
-                    {t('ops.dashboard.drawerClosedTag')}
-                  </span>
-                )}
-              </div>
+                <OpsIcon name="shift" size={15} />
+              </span>
+              <span className="dash-hero-col__val">{money(drawerCash)}</span>
+              <span className={`ops-status ${drawerOpen ? 'is-ok' : 'is-danger'}`}>
+                <span className="ops-status__dot" />
+                <span>
+                  {drawerOpen
+                    ? tf('ops.dashboard.drawerOpenTag', { id: drawerShiftId || 1 })
+                    : t('ops.dashboard.drawerClosedTag')}
+                </span>
+              </span>
             </Link>
           </section>
 
-          {/* Hourly Rush Chart + Top Performers */}
-          <section className="ops-dash-grid">
+          {/* Primary Focal Section: Hourly Rush Chart + Live KDS Queue */}
+          <section className="dash-primary">
             <div className="ops-panel">
               <div className="ops-panel-head">
                 <div>
                   <h2>{t('ops.dashboard.rushChartTitle')}</h2>
                   <p>{t('ops.dashboard.rushChartSub')}</p>
                 </div>
-                <div className="ops-seg">
+                <div className="ops-tabs">
                   <button
                     type="button"
-                    className={chartMode === 'revenue' ? 'is-on' : ''}
+                    className={`ops-tab ${chartMode === 'revenue' ? 'is-on' : ''}`}
                     onClick={() => setChartMode('revenue')}
                   >
                     {t('ops.dashboard.modeRevenue')}
                   </button>
                   <button
                     type="button"
-                    className={chartMode === 'tickets' ? 'is-on' : ''}
+                    className={`ops-tab ${chartMode === 'tickets' ? 'is-on' : ''}`}
                     onClick={() => setChartMode('tickets')}
                   >
                     {t('ops.dashboard.modeTickets')}
@@ -422,10 +387,62 @@ export default function DashboardPage() {
             <div className="ops-panel">
               <div className="ops-panel-head">
                 <div>
+                  <h2>{t('ops.dashboard.queueTitle')}</h2>
+                  <p>{t('ops.dashboard.queueSub')}</p>
+                </div>
+                <Link to="/orders" className="ops-btn ops-btn--sm">
+                  <span>{t('ops.dashboard.viewAllKds')}</span>
+                  <OpsIcon name="arrowRight" size={14} />
+                </Link>
+              </div>
+
+              {liveQueue.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 13, color: 'var(--an-muted)' }}>
+                  {t('ops.dashboard.queueEmpty')}
+                </p>
+              ) : (
+                <div className="dash-queue-list">
+                  {liveQueue.map((ord) => {
+                    const mins =
+                      ord.elapsedMinutes ??
+                      Math.max(0, Math.round((Date.now() - new Date(ord.createdAt).getTime()) / 60_000));
+                    const tierClass =
+                      mins >= 10 ? 'is-red' : mins >= 5 ? 'is-amber' : '';
+                    return (
+                      <Link
+                        key={ord.id}
+                        to={`/orders/${ord.id}`}
+                        className={`dash-queue-slip ${tierClass}`}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <strong className="dash-queue-slip__id">#{ord.id}</strong>
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>
+                              {trData(ord.tableName)}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--an-muted)' }}>
+                            {trData(ord.customerName)} · {t(`ops.statuses.${ord.status}`)}
+                          </div>
+                        </div>
+                        <span className={`ops-timer-chip ${tierClass}`}>{mins}m</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Secondary Supporting Row: Top Performers + Low-Stock Par Alerts */}
+          <section className="dash-secondary">
+            <div className="ops-panel">
+              <div className="ops-panel-head">
+                <div>
                   <h2>{t('ops.dashboard.performersTitle')}</h2>
                   <p>{t('ops.dashboard.performersSub')}</p>
                 </div>
-                <OpsIcon name="pourover" size={18} />
+                <OpsIcon name="pourover" size={17} />
               </div>
 
               <div className="ops-performer-list">
@@ -462,67 +479,6 @@ export default function DashboardPage() {
                 })}
               </div>
             </div>
-          </section>
-
-          {/* Live Kitchen Queue Snapshot + Low-Bean / Milk Par Alerts */}
-          <section className="ops-dash-lower">
-            <div className="ops-panel">
-              <div className="ops-panel-head">
-                <div>
-                  <h2>{t('ops.dashboard.queueTitle')}</h2>
-                  <p>{t('ops.dashboard.queueSub')}</p>
-                </div>
-                <Link to="/orders" className="ops-btn ops-btn--sm">
-                  <span>{t('ops.dashboard.viewAllKds')}</span>
-                  <OpsIcon name="arrowRight" size={14} />
-                </Link>
-              </div>
-
-              {liveQueue.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--an-muted)' }}>
-                  {t('ops.dashboard.queueEmpty')}
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {liveQueue.map((ord) => {
-                    const mins =
-                      ord.elapsedMinutes ??
-                      Math.max(0, Math.round((Date.now() - new Date(ord.createdAt).getTime()) / 60_000));
-                    const timerClass =
-                      mins >= 10 ? 'is-red' : mins >= 5 ? 'is-amber' : '';
-                    return (
-                      <Link
-                        key={ord.id}
-                        to={`/orders/${ord.id}`}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                          padding: '10px 12px',
-                          borderRadius: 8,
-                          border: '1px solid var(--an-line)',
-                          background: 'var(--an-soft)',
-                          textDecoration: 'none',
-                          color: 'inherit'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <strong className="ops-mono">#{ord.id}</strong>
-                          <span style={{ fontSize: 13, fontWeight: 600 }}>
-                            {trData(ord.tableName)} · {trData(ord.customerName)}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span className={`ops-timer-chip ${timerClass}`}>{mins}m</span>
-                          <span className="ops-badge">{t(`ops.statuses.${ord.status}`)}</span>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
 
             <div className="ops-panel">
               <div className="ops-panel-head">
@@ -542,7 +498,7 @@ export default function DashboardPage() {
                   {t('ops.dashboard.parSafe')}
                 </p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                <div className="dash-stock-list">
                   {stockAlerts.slice(0, 5).map((item) => {
                     const ratio = Math.min(
                       100,
@@ -555,32 +511,19 @@ export default function DashboardPage() {
                           ? 'ops.dashboard.parNear'
                           : 'ops.dashboard.parLow';
                     return (
-                      <div
-                        key={item.id}
-                        style={{
-                          padding: '9px 11px',
-                          borderRadius: 8,
-                          border: '1px solid var(--an-line)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 5
-                        }}
-                      >
+                      <div key={item.id} className="dash-stock-row">
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                           <strong style={{ fontSize: 13 }}>{trData(item.name)}</strong>
-                          <span
-                            className={`ops-badge ${
-                              item.kind === 'near' ? 'ops-badge--warn' : 'ops-badge--danger'
-                            }`}
-                          >
-                            {t(badgeKey)}
+                          <span className={`ops-status ${item.kind === 'near' ? 'is-warn' : 'is-danger'}`}>
+                            <span className="ops-status__dot" />
+                            <span>{t(badgeKey)}</span>
                           </span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--an-muted)' }}>
                           <span className="ops-mono">
                             {item.quantity} / {item.minimumThreshold} {trData(item.unit)}
                           </span>
-                          <span className="ops-mono">{ratio}% par</span>
+                          <span className="ops-mono">{ratio}%</span>
                         </div>
                         <div className="ops-meter">
                           <i
@@ -632,15 +575,16 @@ export default function DashboardPage() {
                       <td className="ops-mono">{clock(ord.createdAt)}</td>
                       <td>
                         <span
-                          className={`ops-badge ${
+                          className={`ops-status ${
                             ord.status === 'Completed' || ord.status === 'Ready'
-                              ? 'ops-badge--ok'
+                              ? 'is-ok'
                               : ord.status === 'Cancelled'
-                                ? 'ops-badge--danger'
-                                : 'ops-badge--warn'
+                                ? 'is-danger'
+                                : 'is-warn'
                           }`}
                         >
-                          {t(`ops.statuses.${ord.status}`)}
+                          <span className="ops-status__dot" />
+                          <span>{t(`ops.statuses.${ord.status}`)}</span>
                         </span>
                       </td>
                       <td className="ops-mono" style={{ textAlign: 'right', fontWeight: 700 }}>

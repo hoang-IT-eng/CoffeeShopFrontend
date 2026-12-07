@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 const STAGES = ['New', 'Processing', 'Ready', 'Completed'];
 
@@ -131,44 +132,21 @@ export default function OrderDetailPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       {order && (
         <>
           {/* Stage Stepper */}
-          <section className="ops-panel">
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: 10
-              }}
-            >
-              {STAGES.map((st, idx) => {
-                const active = stageIdx >= idx;
-                return (
-                  <div
-                    key={st}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: active
-                        ? '1px solid var(--an-caramel)'
-                        : '1px solid var(--an-line)',
-                      background: active
-                        ? 'color-mix(in srgb, var(--an-caramel) 14%, var(--an-panel))'
-                        : 'var(--an-soft)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8
-                    }}
-                  >
-                    <span className="ops-performer-rank">{idx + 1}</span>
-                    <strong style={{ fontSize: 13 }}>{t(`ops.statuses.${st}`)}</strong>
-                  </div>
-                );
-              })}
-            </div>
+          <section className="ops-stage-bar">
+            {STAGES.map((st, idx) => {
+              const active = stageIdx >= idx;
+              return (
+                <div key={st} className={`ops-stage-step ${active ? 'is-on' : ''}`}>
+                  <span className="ops-stage-num">{idx + 1}</span>
+                  <strong style={{ fontSize: 13 }}>{t(`ops.statuses.${st}`)}</strong>
+                </div>
+              );
+            })}
           </section>
 
           {/* Ticket Line Items */}

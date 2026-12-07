@@ -212,10 +212,6 @@ export default function HomePage() {
 
   return (
     <div className="hp ed-page" ref={rootRef}>
-      <div className="hp-rail" aria-hidden="true">
-        <span className="hp-rail__fill" />
-      </div>
-
       <PublicHeader />
 
       <main id="top">

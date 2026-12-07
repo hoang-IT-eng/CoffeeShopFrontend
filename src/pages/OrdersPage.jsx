@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsError } from '../components/OpsStates';
 
 function formatElapsed(createdAt, nowMs) {
   const diffSec = Math.max(0, Math.floor((nowMs - new Date(createdAt).getTime()) / 1000));
@@ -158,7 +159,7 @@ export default function OrdersPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       {viewMode === 'kds' ? (
         <section className="ops-kds-board" aria-label={t('ops.orders.viewKds')}>
@@ -169,7 +170,7 @@ export default function OrdersPage() {
                   <OpsIcon name={col.icon} size={15} />
                   <span>{col.title}</span>
                 </h2>
-                <span className="ops-badge ops-mono">{col.items.length}</span>
+                <span className="ops-tag ops-mono">{col.items.length}</span>
               </div>
 
               {col.items.length === 0 ? (
@@ -203,12 +204,10 @@ export default function OrdersPage() {
                         tier === 'red' ? 'timer-red' : tier === 'amber' ? 'timer-amber' : ''
                       }`}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                          <strong className="ops-mono" style={{ fontSize: 15 }}>
-                            #{ord.id}
-                          </strong>
-                          <span className="ops-badge ops-badge--caramel">
+                      <div className="ops-kds-ticket__head">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <strong className="ops-kds-ticket__num">#{ord.id}</strong>
+                          <span className="ops-tag">
                             {trData(ord.tableName || t('ops.orders.takeaway'))}
                           </span>
                         </div>
@@ -222,16 +221,26 @@ export default function OrdersPage() {
                             {timer.display}
                           </span>
                         ) : (
-                          <span className="ops-mono" style={{ fontSize: 11.5, color: 'var(--an-muted)' }}>
+                          <span className="ops-mono" style={{ fontSize: 12, color: 'var(--an-muted)' }}>
                             {clock(ord.createdAt)}
                           </span>
                         )}
                       </div>
 
-                      <div style={{ fontSize: 12, color: 'var(--an-muted)', display: 'flex', justifyContent: 'space-between' }}>
+                      <div style={{ fontSize: 12, color: 'var(--an-muted)', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                         <span>{trData(ord.customerName || t('ops.orders.guestFallback'))}</span>
                         {!isDone && (
-                          <span style={{ fontWeight: 600 }}>
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              color:
+                                tier === 'red'
+                                  ? 'var(--an-danger-ink)'
+                                  : tier === 'amber'
+                                    ? 'var(--an-warn-ink)'
+                                    : 'var(--an-ok)'
+                            }}
+                          >
                             {tier === 'red'
                               ? t('ops.orders.slaOverdue')
                               : tier === 'amber'
@@ -253,59 +262,57 @@ export default function OrdersPage() {
                         ))}
                       </ul>
 
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                        <strong className="ops-mono" style={{ fontSize: 13 }}>
-                          {money(ord.total)}
-                        </strong>
+                      <div className="ops-kds-actions">
+                        {ord.status === 'New' && (
+                          <button
+                            type="button"
+                            disabled={busyId === ord.id}
+                            className="ops-btn ops-btn--primary ops-btn--sm ops-btn--bump"
+                            onClick={() => bumpStatus(ord.id, 'Processing')}
+                          >
+                            <OpsIcon name="bolt" size={14} />
+                            <span>{t('ops.orders.bumpStart')}</span>
+                          </button>
+                        )}
 
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          {ord.status === 'New' && (
-                            <button
-                              type="button"
-                              disabled={busyId === ord.id}
-                              className="ops-btn ops-btn--primary ops-btn--sm"
-                              onClick={() => bumpStatus(ord.id, 'Processing')}
-                            >
-                              <OpsIcon name="bolt" size={14} />
-                              <span>{t('ops.orders.bumpStart')}</span>
-                            </button>
-                          )}
+                        {ord.status === 'Processing' && (
+                          <button
+                            type="button"
+                            disabled={busyId === ord.id}
+                            className="ops-btn ops-btn--espresso ops-btn--sm ops-btn--bump"
+                            onClick={() => bumpStatus(ord.id, 'Ready')}
+                          >
+                            <OpsIcon name="check" size={14} />
+                            <span>{t('ops.orders.bumpReady')}</span>
+                          </button>
+                        )}
 
-                          {ord.status === 'Processing' && (
-                            <button
-                              type="button"
-                              disabled={busyId === ord.id}
-                              className="ops-btn ops-btn--espresso ops-btn--sm"
-                              onClick={() => bumpStatus(ord.id, 'Ready')}
-                            >
-                              <OpsIcon name="check" size={14} />
-                              <span>{t('ops.orders.bumpReady')}</span>
-                            </button>
-                          )}
+                        {(ord.status === 'Ready' || ord.status === 'PendingMobilePayment') && (
+                          <button
+                            type="button"
+                            disabled={busyId === ord.id}
+                            className="ops-btn ops-btn--ok ops-btn--sm ops-btn--bump"
+                            onClick={() => bumpStatus(ord.id, 'Completed')}
+                          >
+                            <OpsIcon name="check" size={14} />
+                            <span>{t('ops.orders.bumpServe')}</span>
+                          </button>
+                        )}
 
-                          {(ord.status === 'Ready' || ord.status === 'PendingMobilePayment') && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={busyId === ord.id}
-                                className="ops-btn ops-btn--ok ops-btn--sm"
-                                onClick={() => bumpStatus(ord.id, 'Completed')}
-                              >
-                                <OpsIcon name="check" size={14} />
-                                <span>{t('ops.orders.bumpServe')}</span>
-                              </button>
-                              <Link
-                                to={`/payments/${ord.id}`}
-                                className="ops-btn ops-btn--sm"
-                              >
+                        <div className="ops-kds-actions__sub">
+                          <strong className="ops-mono" style={{ fontSize: 13 }}>
+                            {money(ord.total)}
+                          </strong>
+                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                            {(ord.status === 'Ready' || ord.status === 'PendingMobilePayment') && (
+                              <Link to={`/payments/${ord.id}`} className="ops-btn ops-btn--sm">
                                 {t('ops.orders.collectPay')}
                               </Link>
-                            </>
-                          )}
-
-                          <Link to={`/orders/${ord.id}`} className="ops-btn ops-btn--sm">
-                            {t('ops.orders.openDetail')}
-                          </Link>
+                            )}
+                            <Link to={`/orders/${ord.id}`} className="ops-btn ops-btn--sm">
+                              {t('ops.orders.openDetail')}
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -327,12 +334,14 @@ export default function OrdersPage() {
               marginBottom: 14
             }}
           >
-            <div className="ops-cat-tabs" style={{ paddingBottom: 0 }}>
+            <div className="ops-tabs" role="tablist">
               {['ALL', 'New', 'Processing', 'Ready', 'Completed', 'Cancelled'].map((st) => (
                 <button
                   key={st}
                   type="button"
-                  className={`ops-cat-tab ${ledgerFilter === st ? 'is-on' : ''}`}
+                  role="tab"
+                  aria-selected={ledgerFilter === st}
+                  className={`ops-tab ${ledgerFilter === st ? 'is-on' : ''}`}
                   onClick={() => setLedgerFilter(st)}
                 >
                   {st === 'ALL' ? t('ops.orders.filterAll') : t(`ops.statuses.${st}`)}
@@ -340,7 +349,10 @@ export default function OrdersPage() {
               ))}
             </div>
 
-            <div style={{ width: 240 }}>
+            <div className="ops-search-box">
+              <span className="ops-search-box__icon">
+                <OpsIcon name="search" size={15} />
+              </span>
               <input
                 className="ops-input"
                 value={search}
@@ -376,15 +388,16 @@ export default function OrdersPage() {
                     <td className="ops-mono">{clock(ord.createdAt)}</td>
                     <td>
                       <span
-                        className={`ops-badge ${
+                        className={`ops-status ${
                           ord.status === 'Completed' || ord.status === 'Ready'
-                            ? 'ops-badge--ok'
+                            ? 'is-ok'
                             : ord.status === 'Cancelled'
-                              ? 'ops-badge--danger'
-                              : 'ops-badge--warn'
+                              ? 'is-danger'
+                              : 'is-warn'
                         }`}
                       >
-                        {t(`ops.statuses.${ord.status}`)}
+                        <span className="ops-status__dot" />
+                        <span>{t(`ops.statuses.${ord.status}`)}</span>
                       </span>
                     </td>
                     <td className="ops-mono" style={{ textAlign: 'right', fontWeight: 700 }}>

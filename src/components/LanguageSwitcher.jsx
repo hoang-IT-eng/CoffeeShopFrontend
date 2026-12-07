@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../i18n';
+import OpsIcon from './OpsIcons';
 import '../styles/lang-switcher.css';
 
 const OPTIONS = [
@@ -7,11 +8,6 @@ const OPTIONS = [
   { code: 'en', label: 'English', short: 'EN' }
 ];
 
-/**
- * Nút chuyển ngôn ngữ cố định ở góc trên bên phải — pill bo tròn với icon quả
- * địa cầu + mã ngôn ngữ; mở ra thẻ dropdown hai dòng VI/EN, dòng đang chọn có
- * dấu tick. Đóng khi click ra ngoài hoặc nhấn Escape.
- */
 export default function LanguageSwitcher() {
   const { lang, setLang, t } = useLang();
   const [open, setOpen] = useState(false);
@@ -31,7 +27,7 @@ export default function LanguageSwitcher() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open ]);
+  }, [open]);
 
   const active = OPTIONS.find((option) => option.code === lang) || OPTIONS[0];
 
@@ -45,16 +41,13 @@ export default function LanguageSwitcher() {
         aria-label={t('switcher.label')}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="material-symbols-outlined ls-pill__icon" aria-hidden="true">
-          language
-        </span>
+        <OpsIcon name="globe" size={16} className="ls-pill__icon" />
         <span className="ls-pill__code">{active.short}</span>
-        <span
-          className={`material-symbols-outlined ls-pill__caret${open ? ' is-open' : ''}`}
-          aria-hidden="true"
-        >
-          expand_more
-        </span>
+        <OpsIcon
+          name="chevronRight"
+          size={14}
+          className={`ls-pill__caret${open ? ' is-open' : ''}`}
+        />
       </button>
 
       {open && (
@@ -74,11 +67,7 @@ export default function LanguageSwitcher() {
                 }}
               >
                 <span className="ls-row__label">{option.label}</span>
-                {selected && (
-                  <span className="material-symbols-outlined ls-row__check" aria-hidden="true">
-                    check
-                  </span>
-                )}
+                {selected && <OpsIcon name="check" size={15} className="ls-row__check" />}
               </button>
             );
           })}

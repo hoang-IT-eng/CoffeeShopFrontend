@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useLang } from '../i18n';
 import OpsIcon from '../components/OpsIcons';
+import { OpsEmpty, OpsError, OpsLoading } from '../components/OpsStates';
 
 function monogram(name) {
   const parts = (name || 'AN').trim().split(/\s+/).filter(Boolean);
@@ -14,6 +15,7 @@ export default function UsersPage() {
   const { t, trData } = useLang();
 
   const [data, setData] = useState({ users: [], roles: ['Admin', 'Cashier', 'Waiter'] });
+  const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -34,6 +36,8 @@ export default function UsersPage() {
       });
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -108,7 +112,7 @@ export default function UsersPage() {
         </div>
       </header>
 
-      {error && <div className="ops-alert">{error}</div>}
+      <OpsError message={error} />
 
       {showCreate && (
         <form onSubmit={handleCreate} className="ops-panel">
@@ -154,7 +158,7 @@ export default function UsersPage() {
                 </option>
               ))}
             </select>
-            <button type="submit" className="ops-btn ops-btn--espresso">
+            <button type="submit" className="ops-btn ops-btn--primary">
               <OpsIcon name="check" size={15} />
               <span>{t('ops.users.saveStaff')}</span>
             </button>
@@ -162,125 +166,119 @@ export default function UsersPage() {
         </form>
       )}
 
-      <section className="ops-pulse-strip" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.users.totalStaff')}</span>
-            <OpsIcon name="users" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val">{data.users.length}</div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.users.admins')}</span>
-            <OpsIcon name="shield" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val">{adminCnt}</div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.users.cashiers')}</span>
-            <OpsIcon name="shift" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val">{cashierCnt}</div>
-        </article>
-        <article className="ops-pulse-metric">
-          <div className="ops-pulse-metric__top">
-            <span>{t('ops.users.waiters')}</span>
-            <OpsIcon name="pourover" size={15} />
-          </div>
-          <div className="ops-pulse-metric__val">{waiterCnt}</div>
-        </article>
+      <section className="ops-ledger-strip">
+        <div className="ops-ledger-cell ops-ledger-cell--lead">
+          <span className="ops-ledger-cell__label">{t('ops.users.totalStaff')}</span>
+          <strong className="ops-ledger-cell__val">{data.users.length}</strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.users.admins')}</span>
+          <strong className="ops-ledger-cell__val">{adminCnt}</strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.users.cashiers')}</span>
+          <strong className="ops-ledger-cell__val">{cashierCnt}</strong>
+        </div>
+        <div className="ops-ledger-cell">
+          <span className="ops-ledger-cell__label">{t('ops.users.waiters')}</span>
+          <strong className="ops-ledger-cell__val">{waiterCnt}</strong>
+        </div>
       </section>
 
-      <section className="ops-panel">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            gap: 10,
-            flexWrap: 'wrap',
-            marginBottom: 14
-          }}
-        >
-          <div className="ops-cat-tabs" style={{ paddingBottom: 0 }}>
-            {['ALL', 'Admin', 'Cashier', 'Waiter'].map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`ops-cat-tab ${roleFilter === r ? 'is-on' : ''}`}
-                onClick={() => setRoleFilter(r)}
-              >
-                {r === 'ALL' ? t('ops.orders.filterAll') : roleName(r)}
-              </button>
-            ))}
-          </div>
+      <div className="ops-toolbar">
+        <div className="ops-tabs" role="tablist">
+          {['ALL', 'Admin', 'Cashier', 'Waiter'].map((r) => (
+            <button
+              key={r}
+              type="button"
+              className={`ops-tab ${roleFilter === r ? 'is-on' : ''}`}
+              onClick={() => setRoleFilter(r)}
+            >
+              {r === 'ALL' ? t('ops.orders.filterAll') : roleName(r)}
+            </button>
+          ))}
+        </div>
 
+        <div className="ops-search-box">
+          <span className="ops-search-box__icon">
+            <OpsIcon name="search" size={14} />
+          </span>
           <input
             className="ops-input"
-            style={{ width: 240 }}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('ops.users.searchPlaceholder')}
           />
         </div>
+      </div>
 
-        <div className="ops-table-wrap">
-          <table className="ops-table">
-            <thead>
-              <tr>
-                <th>{t('ops.users.colStaff')}</th>
-                <th>{t('ops.users.colEmail')}</th>
-                <th>{t('ops.users.colRole')}</th>
-                <th style={{ textAlign: 'right' }}>{t('ops.users.colSwitchRole')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((u) => {
-                const role = u.roles?.[0] || 'Waiter';
-                return (
-                  <tr key={u.id}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span className="ops-avatar">{monogram(u.fullName || u.email)}</span>
-                        <strong>{trData(u.fullName || u.email)}</strong>
-                      </div>
-                    </td>
-                    <td className="ops-mono">{u.email}</td>
-                    <td>
-                      <span
-                        className={`ops-badge ${
-                          role === 'Admin'
-                            ? 'ops-badge--caramel'
-                            : role === 'Cashier'
-                              ? 'ops-badge--ok'
-                              : ''
-                        }`}
-                      >
-                        {roleName(role)}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <select
-                        className="ops-select"
-                        style={{ width: 185, display: 'inline-block' }}
-                        value={role}
-                        onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                      >
-                        {data.roles.map((r) => (
-                          <option key={r} value={r}>
-                            {roleName(r)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {loading && data.users.length === 0 ? (
+        <OpsLoading label={t('ops.common.loading')} />
+      ) : visible.length === 0 ? (
+        <OpsEmpty
+          icon="users"
+          title={t('ops.common.emptyTitle')}
+          body={t('ops.users.searchPlaceholder')}
+        />
+      ) : (
+        <section className="ops-panel" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="ops-table-wrap">
+            <table className="ops-table">
+              <thead>
+                <tr>
+                  <th>{t('ops.users.colStaff')}</th>
+                  <th>{t('ops.users.colEmail')}</th>
+                  <th>{t('ops.users.colRole')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('ops.users.colSwitchRole')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((u) => {
+                  const role = u.roles?.[0] || 'Waiter';
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span className="ops-avatar">{monogram(u.fullName || u.email)}</span>
+                          <strong>{trData(u.fullName || u.email)}</strong>
+                        </div>
+                      </td>
+                      <td className="ops-mono">{u.email}</td>
+                      <td>
+                        <span
+                          className={`ops-tag ${
+                            role === 'Admin'
+                              ? 'ops-tag--warn'
+                              : role === 'Cashier'
+                                ? 'ops-tag--ok'
+                                : ''
+                          }`}
+                        >
+                          {roleName(role)}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <select
+                          className="ops-select"
+                          style={{ width: 'auto', minWidth: 155, display: 'inline-block' }}
+                          value={role}
+                          onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                        >
+                          {data.roles.map((r) => (
+                            <option key={r} value={r}>
+                              {roleName(r)}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
